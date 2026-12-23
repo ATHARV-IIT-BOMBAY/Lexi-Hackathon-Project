@@ -120,8 +120,6 @@ function catchUp() {
   } catch {
     return;
   }
-  // Wiped by the browser while Lexi was open: what is still here goes back.
-  if (kept === null && lastSaved !== null) return set(state);
   if (kept === lastSaved) {
     // Left open overnight: a new day, a new walk.
     if (dayOf() !== today) {

@@ -45,11 +45,14 @@ export default function Draw({ child, onDone }) {
     document.addEventListener('visibilitychange', save);
     return () => document.removeEventListener('visibilitychange', save);
   }, [child.id, key, note]);
-  // The page grows when the tablet is turned, so nothing that was drawn is cut off.
-  // Measured only when it turns: while drawing, the page would run away from the finger.
+  // The page grows when the tablet is turned or the writing lines go, so nothing that was drawn is cut off.
+  // Measured only then: while somebody draws, the page would run away from the finger.
   const tall = note ? 420 : 262;
   const [page, setPage] = useState({ w, h, tall, fit: 1 });
-  if (page.w !== w || page.h !== h || page.tall !== tall) setPage({ w, h, tall, fit: lines.length ? Math.max(1, (box(lines.map((l) => l.ink)).x1 + 12) / ((tall * w) / h)) : 1 });
+  if (page.w !== w || page.h !== h || page.tall !== tall) {
+    const { x1, y1 } = lines.length ? box(lines.map((l) => l.ink)) : { x1: 0, y1: 0 };
+    setPage({ w, h, tall, fit: Math.max(1, ((x1 + 12) * h) / (tall * w), (y1 + 73) / tall) });
+  }
   const H = tall * page.fit;
   const W = (H * w) / h;
   return (
