@@ -117,7 +117,7 @@ const ART = {
       <path d="M50 72 Q70 82 56 90 T62 100" fill="none" stroke={INK} strokeWidth="2.6" />
       <path d="M50 4 L82 36 L50 76 L18 36Z" fill="#1f6fa8" />
       <path d="M50 4 L82 36 H50Z M50 76 L18 36 H50Z" fill="#f7b928" />
-      <path d="M52 86 L66 80 V94Z M66 88 L52 82 V96Z" fill="#c92f63" />
+      <path d="M58 88 L46 81 V95Z M58 88 L70 81 V95Z" fill="#c42b5e" />
     </>
   ),
   l: (
@@ -147,11 +147,15 @@ const ART = {
   ),
   n: (
     <>
-      <ellipse cx="34" cy="56" rx="13" ry="17" fill="#a9d3e4" />
-      <ellipse cx="66" cy="56" rx="13" ry="17" fill="#a9d3e4" />
-      <ellipse cx="50" cy="52" rx="14" ry="19" fill="#c4e4ef" />
-      <path d="M6 60 H94 C92 88 74 100 50 100 C26 100 8 88 6 60Z" fill="#8f6240" />
-      <path d="M10 70 L40 66 M34 78 L70 68 M62 80 L90 70 M24 90 L52 84 M54 92 L78 84" stroke="#c4935f" strokeWidth="4" />
+      <path d="M34 62 C32 40 40 26 52 26 C64 26 70 40 68 62Z" fill="#f7b928" />
+      <path d="M50 27 C48 20 51 17 55 16 M53 27 C54 22 57 20 60 21" fill="none" stroke="#f7b928" strokeWidth="4" />
+      <path d="M46 46 L52 43 L58 46 L52 52Z" fill="#f08a24" />
+      <Eye x={43} y={41} />
+      <Eye x={61} y={41} />
+      <ellipse cx="22" cy="56" rx="11" ry="14" fill="#a9d3e4" />
+      <ellipse cx="80" cy="56" rx="11" ry="14" fill="#c4e4ef" />
+      <path d="M4 60 Q50 70 96 60 C94 88 74 100 50 100 C26 100 6 88 4 60Z" fill="#8f6240" />
+      <path d="M10 72 L40 74 M34 84 L72 76 M62 90 L88 76 M24 88 L48 92 M2 58 L16 64 M98 57 L84 65" stroke="#c4935f" strokeWidth="4" />
     </>
   ),
   o: (
@@ -191,7 +195,7 @@ const ART = {
       {['#d9363e', '#f08a24', '#f7c63a', '#5a9a48', '#2f7fb8'].map((c, i) => (
         <path key={c} d={`M${7 + i * 9} 90 V78 A${43 - i * 9} ${43 - i * 9} 0 0 1 ${93 - i * 9} 78 V90`} stroke={c} />
       ))}
-      <path d="M2 94 H38 M62 94 H98" stroke="#fff" strokeWidth="15" />
+      <path d="M8 94 H36 M64 94 H92" stroke="#fff" strokeWidth="15" />
     </g>
   ),
   s: (
@@ -257,36 +261,80 @@ const ART = {
   ),
   y: (
     <>
-      <path d="M50 40 V0" stroke={INK} strokeWidth="2.6" />
-      <circle cx="50" cy="64" r="35" fill="#2f7a45" />
-      <circle cx="50" cy="64" r="23" fill="#f7b928" />
-      <Eye x={42} y={60} />
-      <Eye x={58} y={60} />
-      <Smile x={50} y={68} />
+      <path d="M50 30 V8" stroke={INK} strokeWidth="2.6" />
+      <circle cx="50" cy="4" r="6" fill="none" stroke={INK} strokeWidth="3.4" />
+      <circle cx="58" cy="66" r="34" fill="#235c34" />
+      <circle cx="46" cy="66" r="34" fill="#2f7a45" />
+      <circle cx="46" cy="66" r="25" fill="none" stroke="#fff" strokeWidth="3.6" />
+      <circle cx="46" cy="66" r="19" fill="#f7b928" />
+      <Eye x={39} y={63} />
+      <Eye x={53} y={63} />
+      <Smile x={46} y={71} w={5} />
     </>
   ),
   z: (
     <>
-      <path d="M26 100 C24 74 36 64 50 64 C64 64 76 74 74 100Z" fill="#fff" />
-      <path d="M28 82 H42 M58 82 H72 M27 93 H40 M60 93 H73" stroke={INK} strokeWidth="5" />
-      <path d="M24 28 L18 6 L36 18 H64 L82 6 L76 28 C78 50 70 80 50 80 C30 80 22 50 24 28Z" fill="#fff" />
-      <path d="M50 4 V32 M25 36 L38 40 M75 36 L62 40 M27 50 L36 52 M73 50 L64 52" stroke={INK} strokeWidth="6" />
-      <path d="M34 66 C36 56 64 56 66 66 C64 80 36 80 34 66Z" fill="#6d5a75" />
-      <Eye x={39} y={45} r={3.8} />
-      <Eye x={61} y={45} r={3.8} />
+      <path d="M24 100 C22 80 34 70 50 70 C66 70 78 80 76 100Z" fill="#fff" />
+      <path d="M27 84 H40 M60 84 H73 M25 94 H37 M63 94 H75" stroke={INK} strokeWidth="5" />
+      <path d="M27 26 C16 22 14 10 18 4 C28 6 36 14 38 22Z M73 26 C84 22 86 10 82 4 C72 6 64 14 62 22Z" fill="#fff" />
+      <path d="M27 20 C22 17 20 12 21 9 M73 20 C78 17 80 12 79 9" fill="none" stroke="#e8879b" strokeWidth="4" />
+      <path d="M50 14 C72 14 78 28 76 44 C75 58 68 82 50 82 C32 82 25 58 24 44 C22 28 28 14 50 14Z" fill="#fff" />
+      <path d="M41 18 C41 6 45 2 50 2 C55 2 59 6 59 18 L54 30 H46Z" fill={INK} />
+      <path d="M25 38 L34 41 M75 38 L66 41 M25 56 L33 56 M75 56 L67 56" stroke={INK} strokeWidth="5" />
+      <path d="M32 68 C34 58 66 58 68 68 C66 84 34 84 32 68Z" fill="#6d5a75" />
+      <path d="M43 67 h0 M57 67 h0" stroke={INK} strokeWidth="4" />
+      <Smile x={50} y={73} w={5} />
+      <Eye x={40} y={48} r={4} />
+      <Eye x={60} y={48} r={4} />
     </>
   ),
 };
 
-export const ThingArt = ({ letter }) => (
-  <g strokeLinecap="round" strokeLinejoin="round">
-    {ART[letter]}
+// In the sky, so no shadow on the grass.
+const FLIES = 'bkrs';
+/** What makes a thing stand in the garden instead of floating over it. */
+const Ground = ({ letter }) =>
+  letter === 'f' ? (
+    <>
+      <ellipse cx="50" cy="90" rx="64" ry="17" fill="#9fd0e2" />
+      <path d="M4 88 h20 M76 97 h24 M96 86 h10" stroke="#fff" strokeOpacity=".8" strokeWidth="3" />
+    </>
+  ) : FLIES.includes(letter) ? null : (
+    <ellipse cx={letter === 'u' ? 56 : 50} cy={letter === 'g' ? 93 : letter === 'a' ? 97 : 99.5} rx={letter === 'u' ? 18 : 42} ry="6" fill="var(--leaf)" fillOpacity=".2" />
+  );
+const Flower = ({ x, y, s = 1 }) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <path d="M0 0 V-20 M0 -7 q-8 -1 -9 -8" fill="none" stroke="var(--leaf)" strokeWidth="3.2" />
+    {[0, 72, 144, 216, 288].map((a) => (
+      <circle key={a} cx={6 * Math.sin((a * Math.PI) / 180)} cy={-25 - 6 * Math.cos((a * Math.PI) / 180)} r="4.8" fill="#fff" />
+    ))}
+    <circle cy="-25" r="3.8" fill="var(--sun)" />
   </g>
 );
-export default function Thing({ letter }) {
+const WINGS = ['#c42b5e', '#1f6fa8', '#7a3fa0', '#f08a24', '#fff'];
+const Butterfly = ({ letter }) => (
+  <g className="butterfly">
+    <g transform="translate(88 16) rotate(14)">
+      <path className="wings" d="M0 0 C-4 -16 -22 -16 -18 -3 C-22 8 -8 12 0 2 C8 12 22 8 18 -3 C22 -16 4 -16 0 0Z" fill={WINGS[letter.charCodeAt(0) % WINGS.length]} />
+      <path d="M0 -7 V8 M0 -7 l-4 -6 M0 -7 l4 -6" fill="none" stroke={INK} strokeWidth="2.6" />
+    </g>
+  </g>
+);
+
+/** days: on how many different days it was written from memory. A flower comes on the second, a butterfly on the third. */
+export const ThingArt = ({ letter, grounded = false, days = 1 }) => (
+  <g strokeLinecap="round" strokeLinejoin="round">
+    {grounded && <Ground letter={letter} />}
+    {days > 1 && !FLIES.includes(letter) && <Flower x={2} y={101} s={1.05} />}
+    {ART[letter]}
+    {days > 1 && <Flower x={FLIES.includes(letter) ? 88 : 99} y={102} s={0.85} />}
+    {days > 2 && <Butterfly letter={letter} />}
+  </g>
+);
+export default function Thing({ letter, ...props }) {
   return (
-    <svg viewBox="-3 -3 106 106" aria-hidden="true">
-      <ThingArt letter={letter} />
+    <svg viewBox="-10 -6 120 112" aria-hidden="true">
+      <ThingArt letter={letter} {...props} />
     </svg>
   );
 }

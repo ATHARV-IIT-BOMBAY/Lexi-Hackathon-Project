@@ -333,5 +333,3 @@ export const NAMES = {
   n: 'nest', o: 'orange', p: 'pumpkin', q: 'queen', r: 'rainbow', s: 'sun', t: 'tree', u: 'umbrella', v: 'van', w: 'worm', x: 'fox', y: 'yo-yo', z: 'zebra',
 };
 export const saysOf = (l) => (l === 'x' ? 'x is at the end of fox' : `${l} is for ${NAMES[l]}`);
-/** The letter whose picture shows this word, if there is one. */
-export const pictureOf = (word) => Object.keys(NAMES).find((l) => NAMES[l] === word);

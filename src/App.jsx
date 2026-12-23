@@ -1,39 +1,92 @@
 import { useState } from 'react';
-import { planListen, setSound, useStore } from './store.js';
-import Welcome from './screens/Welcome.jsx';
-import Home from './screens/Home.jsx';
-import Practice from './screens/Practice.jsx';
+import { flushSync } from 'react-dom';
+import { planListen } from './plan.js';
+import { beginWalk, getState, saveCheck, useStore, walked } from './store.js';
+import { canSay } from './sound.js';
+import { wantsStill } from './useSize.js';
+import Check from './screens/Check.jsx';
 import Done from './screens/Done.jsx';
 import Draw from './screens/Draw.jsx';
 import Garden from './screens/Garden.jsx';
-import Hunt from './screens/Hunt.jsx';
 import Grownups from './screens/Grownups.jsx';
+import Home from './screens/Home.jsx';
+import Hunt from './screens/Hunt.jsx';
+import Practice from './screens/Practice.jsx';
+import Welcome from './screens/Welcome.jsx';
+import Who from './screens/Who.jsx';
+
+/** The land is the same on every screen, so one fades into the next instead of jumping. */
+function gently(change) {
+  if (!document.startViewTransition || wantsStill()) change();
+  else document.startViewTransition(() => flushSync(change));
+}
 
 export default function App() {
   const { children, activeId } = useStore();
-  const [screen, setScreen] = useState('home');
-  const [items, setItems] = useState([]);
-  const [listening, setListening] = useState(false);
-  const child = children.find((c) => c.id === activeId) ?? children[0];
-  const home = () => setScreen('home');
-  const practise = (list, listen = false) => {
-    setItems(list);
-    setListening(listen);
-    setScreen('practice');
-  };
+  // When several children share the tablet, ask who is writing before anything else.
+  const [at, setAt] = useState(() => ({ screen: children.length > 1 ? 'who' : 'home' }));
+  const [tab, setTab] = useState('small');
+  const [grownup, setGrownup] = useState(false);
+  const child = children.find((c) => c.id === activeId);
 
-  if (!child || screen === 'add') return <Welcome onDone={home} onCancel={child ? home : undefined} />;
-  if (screen === 'practice') return <Practice child={child} items={items} listen={listening} onLeave={home} onFinish={() => setScreen('done')} />;
-  if (screen === 'done') return <Done child={child} items={items} onHome={home} />;
-  if (screen === 'garden') return <Garden child={child} onBack={home} onDraw={() => setScreen('draw')} onPractise={(l) => practise([l])} />;
-  if (screen === 'draw') return <Draw child={child} onDone={() => setScreen('garden')} />;
-  if (screen === 'hunt') return <Hunt child={child} onBack={home} />;
-  if (screen === 'grownups') return <Grownups child={child} onBack={home} />;
-  return <Home child={child} onWalk={practise} onPick={(item) => practise([item])}
-      onListen={() => {
-        setSound(true); // this one can't be done in silence
-        practise(planListen(child), true);
-      }}
-      onHunt={() => setScreen('hunt')}
-      onGarden={() => setScreen('garden')} onGrownups={() => setScreen('grownups')} onAdd={() => setScreen('add')} />;
+  const go = (screen, more = {}) => gently(() => setAt({ screen, ...more }));
+  const home = () => {
+    setGrownup(false);
+    go('home');
+  };
+  const walk = (again) => go('practice', { items: beginWalk(getState().activeId, again), walk: true });
+
+  // A new child goes straight into the first letter.
+  if (!child || at.screen === 'add') return <Welcome onDone={() => walk(false)} onVisit={home} onCancel={child ? home : undefined} />;
+  switch (at.screen) {
+    case 'who':
+      return <Who onDone={home} onAdd={() => go('add')} />;
+    case 'practice':
+      return (
+        <Practice
+          key={child.id}
+          child={child}
+          items={at.items}
+          mode={at.mode}
+          onItem={at.walk ? (item) => walked(child.id, item) : undefined}
+          onLeave={home}
+          onFinish={(today) => go('done', { today })}
+        />
+      );
+    case 'done':
+      return <Done child={child} today={at.today} checked={at.checked} onHome={home} onGarden={() => go('garden', { fresh: at.today.filter((t) => t.gift === 1).map((t) => t.item) })} />;
+    case 'garden':
+      return <Garden child={child} fresh={at.fresh} onBack={home} onDraw={() => go('draw')} onPractise={(l) => go('practice', { items: [l] })} />;
+    case 'draw':
+      return <Draw child={child} onDone={() => go('garden')} />;
+    case 'hunt':
+      return <Hunt child={child} onBack={home} />;
+    case 'check':
+      return (
+        <Check
+          child={child}
+          onDone={(answers) => {
+            saveCheck(child.id, answers);
+            go('done', { checked: true, today: Object.entries(answers).map(([item, a]) => ({ item, ink: a.ink, ok: true })) });
+          }}
+        />
+      );
+    case 'grownups':
+      return <Grownups child={child} open={grownup} onOpen={() => setGrownup(true)} onBack={home} onCheck={() => go('check')} />;
+    default:
+      return (
+        <Home
+          child={child}
+          tab={tab}
+          onTab={setTab}
+          onWalk={walk}
+          onPick={(item) => go('practice', { items: [item] })}
+          onListen={() => go('practice', { items: planListen(child, canSay(child.lang)), mode: 'listen' })}
+          onHunt={() => go('hunt')}
+          onGarden={() => go('garden')}
+          onGrownups={() => go('grownups')}
+          onWho={() => go(children.length > 1 ? 'who' : 'add')}
+        />
+      );
+  }
 }
