@@ -1,5 +1,5 @@
 {
-  "name": "neurostudy-ai",
+  "name": "lexi",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -7,14 +7,15 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test"
   },
   "dependencies": {
+    "@fontsource-variable/grandstander": "^5.3.1",
+    "@fontsource/andika": "^5.3.1",
     "lucide-react": "^1.21.0",
     "react": "^19.2.6",
-    "react-confetti": "^6.4.0",
-    "react-dom": "^19.2.6",
-    "react-draggable": "^4.7.0"
+    "react-dom": "^19.2.6"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

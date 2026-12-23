@@ -1,71 +1,55 @@
-<div align="center">
-  <h1>✨ Lexi ✨</h1>
-  <p><b>Your Child's AI-Powered Writing Coach</b></p>
+# Lexi
 
-  [![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](#)
-  [![Vite](https://img.shields.io/badge/Vite-B73BFE?style=for-the-badge&logo=vite&logoColor=FFD62E)](#)
-  [![AI](https://img.shields.io/badge/Client_Side_AI-0ea5e9?style=for-the-badge&logo=robot&logoColor=white)](#)
-  [![Accessibility](https://img.shields.io/badge/Accessibility-OpenDyslexic-f43f5e?style=for-the-badge)](#)
-</div>
+Handwriting practice at a snail's pace, for children who find letters hard. Made for tablets, with a finger or a stylus.
 
-<br/>
+Lexi is a snail. Its trail shows how each letter is made. The child traces it, copies it, then writes it from memory. Lexi looks at how it was written and gives one small tip, such as "That looks like d. Watch how b goes."
 
-**Lexi** is a multi-sensory, gamified handwriting therapy platform that uses real-time clinical telemetry to help children with **dyslexia** and **dysgraphia** build confidence in writing. 
+## For children
 
-With the help of **Lexi**, our friendly AI companion, children get real-time audio and visual feedback while practicing their strokes in a fun, rewarding environment! 🎨✏️
+- **Today's walk:** five letters, with the tricky ones first.
+- **My garden:** every letter written from memory grows something. b is a bee, t is a tree. Children can add their own drawings.
+- **Letter hunt:** find one letter among the ones it gets mixed up with.
+- **Listen and write:** hear a letter or word, then write it with nothing to copy.
+- Capitals, numbers, shapes and words, including the child's own name.
 
----
+No scores, coins, timers or ads.
 
-## 🌟 Key Features
+## For parents, teachers and therapists
 
-| Feature | Description |
-| :--- | :--- |
-| 🎮 **6 Learning Modes** | Trace Shapes, Letters, Numbers, Words, Sentences, and free-form Drawing! |
-| 🌍 **5 Languages** | Supports English 🇬🇧, Spanish 🇪🇸, French 🇫🇷, German 🇩🇪, and Italian 🇮🇹! |
-| 📊 **13 Clinical Metrics**| Real-time analysis of pen strokes, accuracy, time on task, tremors, and more. |
-| ✍️ **Custom Engine** | A robust HTML5 Vector Engine tailored for precise handwriting tracking. |
-| 🗣️ **Meet "Lexi"** | An interactive AI avatar offering voice encouragement and celebration effects! |
-| 🧠 **Orton-Gillingham** | Inspired by proven, multi-sensory literacy instruction methods. |
+- What goes wrong with each letter, in plain words, beside the child's first and latest writing. Tap to replay the strokes.
+- Choose the letters for the next walk, and add your own spelling words.
+- Print a writing page or the report.
+- Left-handed layout. Word lists in English, Spanish, French, German and Italian. Instructions are in English.
 
----
+## Privacy
 
-## 🛠️ Tech Stack
+There is no account and no server. Names and writing stay in the browser on that device. "Save a copy" makes a backup file.
 
-- ⚛️ **Frontend:** React 19 + Vite
-- 🖌️ **Drawing:** Custom Canvas Vector Engine
-- 🔊 **Audio:** Web Audio API & Speech Synthesis API
-- 🎨 **Styling:** CSS3 Glassmorphism UI
-- 💾 **Storage:** `localStorage` (Offline-first data persistence!)
+Lexi is for practice. It can't diagnose dyslexia or dysgraphia. How strict the letter checker is has not yet been tuned with children.
 
----
-
-## 🚀 How to Run Locally
-
-Get up and running in just a few seconds!
+## Run it
 
 ```bash
-# 1. Install dependencies
 npm install
-
-# 2. Start the development server
 npm run dev
 ```
 
-> **Note:** Open [http://localhost:5173](http://localhost:5173) in your browser. Click **"Try Live Demo"** on the landing page to instantly jump in!
+Open the address it prints and choose **Look around with an example child** to see a few weeks of made-up practice.
 
----
+```bash
+npm test        # letter checker and saved data
+npm run build
+```
 
-## 💡 The Problem We Are Solving
+## How it works
 
-Dyslexia affects 15-20% of the population. While most AI tools focus solely on *reading* assistance (like text-to-speech or font changes), children with dyslexia often also struggle with **dysgraphia** — difficulty with the physical act of writing. 
+React and Vite, with letters and pictures drawn as SVG. No AI service is used while it runs.
 
-Lexi bridges this gap by focusing on the physical mechanics of handwriting. By combining the proven **Orton-Gillingham multi-sensory methodology** with cutting-edge, real-time stroke telemetry, we help children build the necessary neural pathways for writing confidence.
+- `src/letters.js`: the strokes of every letter, in the order they are taught
+- `src/judge.js`: compares a child's strokes with the letter, its lookalikes and its mirror image
+- `src/store.js`: what Lexi remembers, and how it picks what to practise
 
----
-
-## 🤝 Contributing
-
-We welcome contributions! If you have ideas for new learning modes, additional languages, or improved clinical telemetry models, feel free to open an issue or submit a pull request.
+Fonts: Andika and Grandstander, both under the SIL Open Font License.
 
 ---
 
