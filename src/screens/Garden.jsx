@@ -100,6 +100,8 @@ export default function Garden({ child, fresh = [], onBack, onDraw, onPractise }
     );
   };
 
+  // What was just said, unless it was only the name of a letter.
+  const caption = picked?.words?.length > 1 ? picked.words : first;
   const hour = new Date().getHours();
   return (
     <main className={hour >= 18 || hour < 6 ? 'garden evening' : 'garden'}>
@@ -176,8 +178,8 @@ export default function Garden({ child, fresh = [], onBack, onDraw, onPractise }
           </>
         ) : (
           <p role="status">
-            {picked?.words ?? first}
-            <Hear small onHear={() => say(picked?.words ?? first)} />
+            {caption}
+            <Hear small onHear={() => say(caption)} />
           </p>
         )}
       </footer>

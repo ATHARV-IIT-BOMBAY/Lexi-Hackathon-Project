@@ -1,18 +1,18 @@
-# Demo video, about 2 minutes 30 seconds
+# The demo video, 2 minutes 37 seconds
 
-Record a tablet, or a browser window at 1180 by 820, with sound on. For the old version, use touch: with a mouse it scores differently. Talk over it in your own words. The lines below are a guide.
+The film shows the real apps. What you hear is what Lexi says and plays at that moment, spoken by a Mac's own voice.
+It has captions, so it works as it is. To talk over it, use your own words. These are a guide.
 
-| Time | On screen | Say |
+| Time | On screen | You could say |
 | --- | --- | --- |
-| 0:00 | The old Lexi asks for b. Write a d. "96/100. Your b is flawless." Coins fall. | This is Lexi, the handwriting app I left unfinished. It asks for a b. I write a d. It says my b is flawless. |
-| 0:12 | Hold on the score. | For a child who mixes up b and d, that teaches the mistake. So this week I started again from there. |
-| 0:20 | The new Lexi. Choose the example child, tap b, write the same d. "That looks like d. Watch how b goes." | Same letter, new Lexi. It names what it saw, and the snail shows how b goes. No score, no red. |
-| 0:38 | Try again, write a b. Hide it, write it from memory. The bee arrives. | I try again. Then I cover it and write it from memory. That grows something in the garden. |
-| 0:55 | The garden. Tap a few things. First and latest writing. | Every letter a child remembers lives here, with their first try next to their latest. |
-| 1:08 | Start as a new child. Type a name, the snail writes it. First walk: watch, trace. | No sign-up. Type a name and start. Watch, trace, copy, remember. A walk takes about five minutes. |
-| 1:28 | Miss twice, "Do it together". | If it keeps going wrong, Lexi doesn't count it. It helps more. |
-| 1:38 | Write "bog" for "dog". | Words are read letter by letter. |
-| 1:46 | Grown-ups: the first page, the alphabet then and now, print preview. | A parent or therapist sees what goes wrong in plain words, and can print one page. |
-| 2:02 | Turn off the Wi-Fi, reload, keep writing. | Nothing leaves the tablet, and it works without internet. |
-| 2:10 | The before and after picture. | The old Lexi paid coins for 122 of 650 wrong letters. The new one accepts none. |
-| 2:20 | The snail asleep at the end of the path. | It hasn't been tried with children yet. That is the next step. |
+| 0:00 | The old Lexi asks for a b and gets a d. 96 out of 100. | This is the app I left unfinished in October. I write a d. It gives me 96. |
+| 0:07 | The new Lexi gets the same d. "That looks like d. Watch how b goes." | Same letter, a week later. It names what it saw, and the snail shows how b goes. |
+| 0:20 | Try again, cover it, write it from memory. A bee arrives. | No score and no red. When a letter is written from memory, something grows. |
+| 0:39 | The garden. First try and latest, side by side. | Every letter a child remembers lives here, with the first try next to the latest. |
+| 0:50 | A new child types a name. Watch, trace, copy, remember. | No sign-up. A new letter takes four steps, and help fades as it gets surer. |
+| 1:19 | An s that faces the wrong way, twice. "Do it together." | If it goes wrong twice, Lexi stops asking and helps. |
+| 1:38 | Asked for dog, given bog. | Words are read letter by letter. |
+| 1:52 | The page for grown-ups, then and now, one page to print. | A parent or a therapist sees what goes wrong in plain words, and can print one page. |
+| 2:12 | The internet is off. The page reloads. A letter hunt. | Nothing leaves the tablet, and it works without internet. |
+| 2:25 | Before and after. | I tried every small letter in place of every other. The old one paid coins for 122 of 650. The new one accepts none. |
+| 2:31 | The snail. | No child has tried it yet. That is the next step. |

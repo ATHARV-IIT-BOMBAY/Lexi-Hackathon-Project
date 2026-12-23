@@ -24,7 +24,8 @@ export function usePen({ onStart, onMove, onEnd, onCancel = onEnd, onBreak = onC
   // Without this, a long press selects text and Scribble may swallow quick strokes on an iPad.
   const ref = useCallback((el) => {
     svg.current = el;
-    const stop = (e) => e.preventDefault();
+    // Except for two fingers on a page that is still zoomed in: that is the way out.
+    const stop = (e) => (e.touches.length > 1 && document.documentElement.classList.contains('zoomed')) || (e.cancelable && e.preventDefault());
     el?.addEventListener('touchstart', stop, { passive: false });
     el?.addEventListener('touchmove', stop, { passive: false });
   }, []);

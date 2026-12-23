@@ -21,7 +21,7 @@ function gently(change) {
   else document.startViewTransition(() => flushSync(change)).ready.catch(() => {}); // Skipped when the tab is hidden or the child is quicker.
 }
 
-/** Zoomed in on a page for grown-ups? The next page opens at its normal size, because writing can't be zoomed out again. */
+/** Zoomed in on a page for grown-ups? The next page opens at its normal size, where the browser lets a page do that. */
 function unzoom() {
   if ((window.visualViewport?.scale ?? 1) < 1.02) return;
   const meta = document.querySelector('meta[name=viewport]');

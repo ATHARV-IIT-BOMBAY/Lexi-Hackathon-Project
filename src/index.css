@@ -19,7 +19,10 @@
   word-spacing: 0.08em;
   -webkit-text-size-adjust: 100%;
 }
-html { overscroll-behavior: none; }
+/* A child who zooms in by accident may not get back out, and Safari gives a page no way to help. So only the pages
+   that grown-ups read can be zoomed, and any page that is still zoomed in when it opens can be zoomed out. */
+html { overscroll-behavior: none; touch-action: pan-x pan-y; }
+html:has(.paper), html:has(.welcome), html.zoomed { touch-action: auto; }
 * { box-sizing: border-box; }
 body, h1, h2, p, ol, ul, fieldset, figure, legend { margin: 0; padding: 0; border: 0; }
 h1, h2 { font-family: var(--display); font-weight: 700; line-height: 1.12; letter-spacing: 0; text-wrap: balance; }
@@ -46,11 +49,11 @@ button:disabled { cursor: default; opacity: 0.5; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.26s; }
 
 /* Full-screen land */
-/* No zooming while writing: a child who does it by accident can't get back out. Every other page can be zoomed. */
-.screen { touch-action: pan-x pan-y; position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.screen { position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; }
 .field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .screen button, .stone { touch-action: none; }
 .writing { touch-action: none; -webkit-touch-callout: none; }
+.zoomed .writing { touch-action: pinch-zoom; }
 .start-number { font: 700 10px 'Andika', sans-serif; letter-spacing: 0; fill: #fff; }
 .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 1.6s ease-in-out 3; }
 @keyframes pulse { 50% { transform: scale(1.25); opacity: 0.35; } }
@@ -75,7 +78,6 @@ button:disabled { cursor: default; opacity: 0.5; }
 @keyframes flap { to { transform: scaleX(0.45); } }
 
 /* Welcome and end of walk */
-.welcome { touch-action: auto; }
 .welcome-top { position: absolute; inset: clamp(20px, 4.5vh, 52px) clamp(24px, 5vw, 64px) auto; pointer-events: none; }
 .welcome-top > * { pointer-events: auto; }
 .welcome-top h1 { font-size: clamp(2.1rem, 4.6vw, 3.6rem); }

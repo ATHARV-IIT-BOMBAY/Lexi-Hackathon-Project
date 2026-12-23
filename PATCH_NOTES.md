@@ -27,13 +27,13 @@
 
 ## New for grown-ups
 
-- **What goes wrong, in plain words.** "b looks like d, 4 of the last 6 tries", beside the child's first and latest writing. Tap any writing to watch how it was made.
+- **What goes wrong, in plain words.** "b looks like d, 6 of the last 8 tries", beside the child's first and latest writing. Tap any writing to watch how it was made.
 - **The alphabet from memory, then and now.** Do it again every few weeks and compare.
 - **Paper.** One page about the child to take to school or a therapist, and a writing page with today's letters.
 - **Letters like at school.** Pick the shape your school teaches for y, k, f, q, v, w, I, J, 1, 4, 7 and 9, and whether letters end with a flick. A little line up into the letter, as some schools teach, is fine too.
 - **Settings that matter:** left hand, how careful Lexi is, the size of the lines, a plain background.
 - **Several children on one tablet**, a whole class if need be, and copies you can keep or move to another one.
-- **For more people.** Larger text, zoom, high contrast, a screen reader and a black-and-white printer all work, and whatever Lexi says is also written down.
+- **For more people.** Lexi is built to work with larger text, high contrast, screen readers and black-and-white printers. Whatever it says is also written down, unless that would give away the answer.
 - **No internet needed** after the first visit.
 
 ## Changed
@@ -53,7 +53,7 @@
 ## Not finished
 
 - **No child has tried it yet.** That is the next step, together with a teacher or a therapist. Until then, treat its tips as tips.
-- **It will sometimes be wrong.** The letter checker learned from the writing of 60 people. We taught it with 40 of them and tested it on the other 20: it accepted 94% of their small letters and 0.4% of wrong ones. They weren't children, so expect it to be less sure with yours. If it is too strict, choose Gentle under Settings.
-- **Not tested on a real iPad.** We used Safari's engine on a Mac, and Chrome with touch and pen.
+- **It will sometimes be wrong.** The letter checker learned from the writing of 60 people. We taught it with 40 of them and tested it on the other 20: it accepted 94% of their small letters and 0.4% of wrong ones. Nothing says they were children, so expect it to be less sure with yours. If it is too strict, choose Gentle under Settings.
+- **Not tested on a real iPad.** We used Safari's engine on a Mac, and Chrome with touch and pen. Nor with a real screen reader.
 - **Instructions are only in English.** The word lists come in five languages.
 - **No joined writing.**

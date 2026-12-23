@@ -245,7 +245,11 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
                     : step === 'copy'
                       ? `Now you ${make} ${name}.`
                       : step === 'listen' && !now.silent
-                        ? listening[set]
+                        ? canHear
+                          ? listening[set]
+                          : word
+                            ? 'Write the word for this.'
+                            : `Write the letter ${item === 'x' ? 'at the end of this' : 'this starts with'}.`
                         : `Now you ${make} it.`;
   // From memory, only the voice names the letter. Printed in the message, it could be copied from there.
   const unseen = writing && step !== 'copy' && !result && !now.tip && !now.helped && !looking;
