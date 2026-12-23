@@ -6,7 +6,7 @@ import { extent, likeness, look, splitDots, steady } from './recogniser.js';
 const SURE = { gentle: -2.4, usual: -1, careful: 0 };
 const NAMED = 1; // only say "that looks like d" when it really does
 // Letters and numbers taken for each other. Many people write a 5 a little like an S, so the other one must fit much better.
-const MUCH = 3;
+const MUCH = 2;
 const ALSO = { 5: 'S', S: '5', 2: 'Z', Z: '2', 6: 'G', G: '6', 8: 'B', B: '8', z: '2' };
 
 // Letters that look different big and small, so writing the other one is worth pointing out.
@@ -167,12 +167,15 @@ function making(item, wholeInk, forms, lefty) {
   const flat = Math.abs(first.at(-1)[1] - first[0][1]) < Math.abs(first.at(-1)[0] - first[0][0]) * 0.6;
   const upright = straight(first) > 0.93 && !flat;
   if ('adgq'.includes(item) && upright) return 'round';
-  if (('bhkp'.includes(item) && !upright) || ('tf'.includes(item) && flat)) return 'stick';
+  // The pen may lift anywhere after the tall line, and the hook of an f is not its bar.
+  const f = box([first]);
+  const tall = b.y1 - b.y0;
+  if (('bhkp'.includes(item) && !upright && f.y1 - f.y0 < tall * 0.8) || ('tf'.includes(item) && flat && f.y1 - b.y0 > tall * 0.28)) return 'stick';
   return null;
 }
 
 // Children lose count of these. Counted where the line turns back or ends: at the bottom (1) or on the right (0).
-const COUNTED = { m: [1, 3], w: [1, 2], E: [0, 3], F: [0, 2], B: [0, 2], 3: [0, 2] };
+const COUNTED = { m: [1, 3], w: [1, 2], E: [0, 3], F: [0, 2] };
 function tooMany(item, ink) {
   if (!COUNTED[item]) return false;
   const [axis, most] = COUNTED[item];
@@ -220,7 +223,12 @@ function placeWord(item, ink, forms, care) {
 function place(item, ink, forms, care) {
   if (setOf(item) === 'shape') return null;
   if (setOf(item) === 'word') return placeWord(item, ink, forms, care);
-  const { lines } = splitDots(ink);
+  let { lines } = splitDots(ink);
+  if ('ij'.includes(item)) {
+    // However big the dot is, only the line has a size.
+    const { y0 } = box([lines.reduce((a, s) => (extent(s) > extent(a) ? s : a))]);
+    lines = lines.filter((s) => box([s]).y1 > y0 - 5);
+  }
   const a = box(lines);
   const b = box(splitDots(strokesOf(item, forms)).lines);
   const h = (a.y1 - a.y0) / (b.y1 - b.y0);
@@ -241,7 +249,7 @@ const NEVER_BLOCK = { gentle: [], usual: [], careful: ['start', 'direction', 'ro
 
 /**
  * @returns {{ok: boolean, issue: string|null, saw?: string, nth?: number, part?: number[][]}}
- * Not there yet: tiny | wrong (saw) | flipped | part (part) | shape, and for words letter (nth, saw) | turned (nth) | missing (nth) | extra | compare.
+ * Not there yet: tiny | wrong (saw) | flipped | part (part, or nth in a word) | shape, and for words letter (nth, saw) | turned (nth) | missing (nth) | extra | compare.
  * Right, but worth a tip: many | start | direction | round | stick | small | big | high | low | tail.
  */
 export function judge(item, rawInk, options) {
@@ -357,7 +365,7 @@ function judgeWord(word, ink, sure) {
         for (let n = l.optional ? 0 : 1; n <= Math.min(5 + (l.marks ?? 0), strokes.length - i); n++) {
           const fit = n ? fits(l, i, n) : { ok: true, mine: -0.5 };
           const off = row.off + 3 - Math.max(-8, Math.min(3, fit.mine)) + (fit.ok ? 0 : 3);
-          if (!next[i + n] || off < next[i + n].off) next[i + n] = { off, got: [...row.got, fit] };
+          if (!next[i + n] || off < next[i + n].off) next[i + n] = { off, got: [...row.got, { ...fit, i, n }] };
         }
       });
       rows = next;
@@ -374,7 +382,11 @@ function judgeWord(word, ink, sure) {
     const r = read(letters);
     const saw = r?.got[nth]?.saw;
     if (!right(r) || (issue !== 'missing' && r.got[nth].mine < 0) || (issue === 'letter' && saw === want[nth].letter)) return;
-    if (!found || r.off < found.off) found = { off: r.off, result: { ok: false, issue, ...(issue !== 'extra' && { nth }), ...(issue === 'letter' && { saw }) } };
+    if (found && r.off >= found.off) return;
+    // An i that looks like an l, but no taller than an i should be, only needs its dot.
+    const dotless = () => box(strokes.slice(r.got[nth].i, r.got[nth].i + r.got[nth].n)).y0 > 22;
+    if (issue === 'letter' && saw === 'l' && 'ij'.includes(want[nth].letter) && dotless()) found = { off: r.off, result: { ok: false, issue: 'part', nth } };
+    else found = { off: r.off, result: { ok: false, issue, ...(issue !== 'extra' && { nth }), ...(issue === 'letter' && { saw }) } };
   };
   want.forEach((l, i) => {
     if (!l.letter) return;
@@ -393,7 +405,7 @@ function judgeWord(word, ink, sure) {
   return { ok: false, issue: 'compare' };
 }
 
-const MANY = { m: 'two hills', w: 'two points at the bottom', E: 'three lines across', F: 'two lines across', B: 'two bumps', 3: 'two bumps' };
+const MANY = { m: 'two hills', w: 'two points at the bottom', E: 'three lines across', F: 'two lines across' };
 const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth'];
 const PRAISE = [(n) => `That’s ${n}.`, (n) => `Yes, that’s ${n}.`, (n) => `You wrote ${n}.`];
 
@@ -412,7 +424,7 @@ export function tipFor(item, { issue, saw, nth }, { forms = {}, turn = 0 } = {})
     case 'flipped':
       return `That one is facing the other way. ${again}.`;
     case 'part':
-      return 'ij'.includes(item) ? 'Nearly. Now give it a dot.' : 'Nearly. It needs one more line.';
+      return word ? `Nearly. The ${place()} letter needs its dot.` : 'ij'.includes(item) ? 'Nearly. Now give it a dot.' : 'Nearly. It needs one more line.';
     case 'shape':
       return `Let’s look again. ${again}, then try.`;
     case 'letter':

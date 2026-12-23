@@ -32,7 +32,7 @@
 - **Paper.** One page about the child to take to school or a therapist, and a writing page with today's letters.
 - **Letters like at school.** Pick the shape your school teaches for y, k, f, q, v, w, I, J, 1, 4, 7 and 9, and whether letters end with a flick. A little line up into the letter, as some schools teach, is fine too.
 - **Settings that matter:** left hand, how careful Lexi is, the size of the lines, a plain background.
-- **Several children on one tablet**, a whole class if need be, and copies you can keep or move to another one.
+- **Several children on one tablet**, a whole class if need be. A button hands it to the next child, and you can keep a copy or move it to another tablet.
 - **For more people.** Lexi is built to work with larger text, high contrast, screen readers and black-and-white printers. Whatever it says is also written down, unless that would give away the answer.
 - **No internet needed** after the first visit.
 

@@ -328,8 +328,8 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
     // With the dots underneath anything fair is fine, but a d is still not called a b.
     if (now.helped) return settle({ ok: judge(item, pad.current, { forms, care: 'gentle', misses: 2 }).ok, issue: null });
     const r = judge(item, pad.current, { forms, care: child.care, lefty: child.lefty, misses });
-    // Nearly there: say what is missing and leave the ink, so the child can finish it.
-    if (r.issue === 'part' || r.issue === 'tiny') return patch({ tip: r, part: r.part ?? null, asked: now.asked + 1 });
+    // Nearly there: say what is missing and leave the ink, so the child can finish it. After three times, try another way.
+    if ((r.issue === 'part' || r.issue === 'tiny') && now.asked < 3) return patch({ tip: r, part: r.part ?? null, asked: now.asked + 1 });
     if (r.issue === 'compare') return patch({ result: r, tip: null, part: null, misses: misses + 1 });
     settle(r);
   };

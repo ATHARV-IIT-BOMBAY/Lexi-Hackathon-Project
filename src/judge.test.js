@@ -123,6 +123,16 @@ test('a line up from the ground before the letter, as some schools teach, is fin
   const cone = [...'cone'].flatMap((l) => led(ink(l)).map((s) => s.map(([px, py]) => [px + x, py])).concat(((x += layout(l).width + 40), [])));
   assert.equal(judge('cone', cone).ok, true, 'in words too');
 });
+test('lifting the pen where the spoken words pause is not a mistake', () => {
+  // "Tall line down, back up, then around."
+  for (const item of 'bhp') {
+    const [s] = ink(item);
+    assert.deepEqual(judge(item, [s.slice(0, 3), s.slice(2)], { care: 'careful' }), { ok: true, issue: null }, item);
+  }
+  // A ring for a dot says nothing about the size of the letter.
+  const ring = Array.from({ length: 20 }, (_, i) => [50 + 8 * Math.cos(i / 3), 14 + 8 * Math.sin(i / 3)]);
+  assert.deepEqual(judge('i', [[[50, 40], [50, 100]], ring], { care: 'careful' }), { ok: true, issue: null });
+});
 test('size and place give a tip but still count', () => {
   for (const [item, f, issue] of [
     ['a', (x, y) => [x / 2, 100 + (y - 100) / 2], 'small'],
@@ -141,6 +151,7 @@ test('one hump, bump or bar too many gets a tip, and so does a letter gone over 
   assert.deepEqual(judge('m', [[...m, ...m.slice(-14).map(([x, y]) => [x + wide * 0.5, y])]]), { ok: true, issue: 'many' });
   assert.deepEqual(judge('E', [...ink('E'), [[20, 75], [70, 75]]]), { ok: true, issue: 'many' });
   assert.match(tipFor('E', { issue: 'many' }), /it has three lines across/);
+  assert.equal(judge('m', [[[-25, 100], [-17, 80], [-8, 60], ...m]]).issue, null, 'a line up into it is not a leg');
   for (const item of ['L', 'T', 'H', 'n', 'o']) assert.equal(judge(item, [...ink(item), ink(item)[0]]).ok, true, `${item} with one line gone over again`);
 });
 test('letters and numbers that look alike are kept apart', () => {
@@ -154,6 +165,7 @@ test('words are read letter by letter', () => {
     ['bed', 'deb', 'letter', 0, 'd'],
     ['jump', 'jumb', 'letter', 3, 'b'],
     ['dog', 'dg', 'missing', 1],
+    ['dog', 'do', 'missing', 2],
     ['cat', 'cats', 'extra'],
   ]) {
     const r = judge(word, ink(wrote));
@@ -161,6 +173,11 @@ test('words are read letter by letter', () => {
   }
   for (const [word, wrote] of [['cat', 'milk'], ['cat', 'act'], ['sun', 'nus'], ['hat', 'bat'], ['pig', 'qig'], ['cat', 'C'], ['fish', 'frog']]) assert.equal(judge(word, ink(wrote)).ok, false, `${wrote} for ${word}`);
   assert.equal(tipFor('dog', judge('dog', ink('bog'))), 'The first letter looks like b. Watch how dog goes.');
+  // A forgotten dot is asked for, as it is in a single letter.
+  const pig = layout('pig').strokes;
+  const dot = pig.findIndex((s) => s.length === 2 && Math.abs(s[0][1] - s[1][1]) < 6);
+  const r = judge('pig', pig.filter((_, i) => i !== dot));
+  assert.deepEqual([r.issue, r.nth, tipFor('pig', r)], ['part', 1, 'Nearly. The second letter needs its dot.']);
   // One letter back to front in a word that is otherwise fine.
   for (const [word, nth] of [['cat', 0], ['bed', 1], ['dog', 2], ['fish', 2], ['sun', 0]]) {
     let x = 0;
