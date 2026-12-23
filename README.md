@@ -47,7 +47,7 @@ Lexi is for practice between lessons. It can't diagnose dyslexia or dysgraphia, 
 
 ## Privacy
 
-Names, writing and settings stay in the browser on that device and are never sent anywhere. Lexi only uses voices that live on the device, because some browsers offer voices that send every spoken word to a server.
+Names, writing and settings stay in the browser on that device and are never sent anywhere. Lexi speaks with recordings that come with it. For names, your own words and other languages it uses only voices that live on the device, because some browsers offer voices that send every spoken word to a server.
 
 On an iPad, add Lexi to the Home Screen. In a Safari tab, the iPad can erase saved writing after a week without a visit.
 
@@ -77,6 +77,7 @@ React and Vite. Every letter and picture is drawn as SVG from a list of strokes.
 | `src/letters.js` | the strokes of every letter, in the order they are taught, with other schools' shapes |
 | `src/recogniser.js` | a small neural network that says which letters a piece of writing could be, in under a millisecond on a laptop, without sending anything |
 | `src/judge.js` | turns that into one of three answers: yes, yes with a tip, or not yet and why |
+| `src/sound.js` | plays the recorded voice in `src/voice.bin`, made by `training/voice/` |
 | `src/plan.js` | chooses today's walk, how much help to give, and what to tell a grown-up |
 | `src/store.js` | everything Lexi remembers, checked every time it is read |
 | `src/screens/` | one file for each screen |
@@ -86,6 +87,7 @@ How the letter checker was trained and tested, and what that doesn't show: [trai
 ## Thanks
 
 - Handwriting data: [UJI Pen Characters (Version 2)](https://doi.org/10.24432/C5FG8S) by Prat, Castro, Llorens, Marzal and Vilar, CC BY 4.0. It was used for training and is not copied here.
+- Voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), an open speech model under the Apache 2.0 licence. It was used to make the recordings and does not run in the app.
 - Typefaces: [Andika](https://software.sil.org/andika/) by SIL, made for people learning to read, and [Grandstander](https://github.com/Etcetera-Type-Co/Grandstander) by Tyler Finck. Both under the SIL Open Font License.
 
 By Team CI. First built for Youth Code x AI in June 2026, and rebuilt for Checkpoint x Lineage in December 2026. [MIT licence](LICENSE).

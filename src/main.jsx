@@ -7,6 +7,7 @@ import './index.css';
 import './taps.js';
 import App from './App.jsx';
 import Safety from './Safety.jsx';
+import { recordings } from './sound.js';
 import { addExample, getState } from './store.js';
 
 // A link that ends in #sam opens straight at the example child, for someone who only wants a look.
@@ -33,6 +34,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     try {
       await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
       await document.fonts.ready;
+      await recordings;
       const loaded = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(location.origin));
       const page = await fetch(import.meta.env.BASE_URL);
       const needs = (await page.clone().text()).match(/assets\/[^"]+/g) ?? [];

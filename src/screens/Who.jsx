@@ -21,7 +21,7 @@ export default function Who({ onDone, onAdd }) {
             <button
               onClick={() => {
                 chooseChild(c.id);
-                say(`Hello, ${c.name}.`);
+                say('Hello.');
                 onDone();
               }}
             >

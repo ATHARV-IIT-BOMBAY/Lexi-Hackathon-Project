@@ -143,7 +143,7 @@ export default function Home({ child, tab, onTab, onWalk, onPick, onGrownups, on
           </h1>
           <p>
             {line}
-            {!child.example && <Hear small onHear={() => say(`Hello, ${child.name}. ${line}`)} />}
+            {!child.example && <Hear small onHear={() => say(`Hello. ${line}`)} />}
           </p>
           {unsaved && <p className="note">Lexi can’t save on this tablet right now. A grown-up can save a copy.</p>}
         </div>

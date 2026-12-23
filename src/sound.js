@@ -1,4 +1,5 @@
 import { getState } from './store.js';
+import pack from './voice.bin?url';
 
 const synth = globalThis.speechSynthesis;
 synth?.getVoices(); // The list arrives late on some tablets, so ask early.
@@ -9,12 +10,67 @@ const regionOf = (lang) => REGION[lang] ?? (/^en-/.test(navigator.language) ? na
 const langOf = (voice) => voice.lang.replace('_', '-');
 /** Only voices that live on this device. Some browsers also offer ones that send every word to a server, children's names included. */
 const voicesFor = (lang) => (synth?.getVoices() ?? []).filter((v) => v.localService && langOf(v).startsWith(lang));
-/** False when this device can't speak a language without the internet. */
-export const canSay = (lang = 'en') => Boolean(synth) && (voicesFor(lang).length > 0 || (!synth.getVoices().length && performance.now() < 5000)); // the list may still be on its way
+const onDevice = (lang) => Boolean(synth) && (voicesFor(lang).length > 0 || (!synth.getVoices().length && performance.now() < 5000)); // the list may still be on its way
 
+// Every English sentence was recorded beforehand (see training/voice), so Lexi sounds the same on every tablet and needs no internet.
+let clips; // undefined while it loads, null when it couldn't
+export const recordings = fetch(pack)
+  .then(async (r) => {
+    if (!r.ok) throw new Error(r.status);
+    const file = await r.arrayBuffer();
+    const start = 4 + new DataView(file).getUint32(0, true);
+    const index = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, start - 4)));
+    clips = (key) => index[key] && file.slice(start + index[key][0], start + index[key][0] + index[key][1]);
+  })
+  .catch(() => (clips = null));
+const american = /^en-(US|PH)/.test(navigator.language);
+const clipFor = (sentence) => (!american && clips(`zed ${sentence}`)) || clips(sentence);
+
+/** False when nothing here can speak a language without the internet. */
+export const canSay = (lang = 'en') => (lang === 'en' && clips !== null) || onDevice(lang);
+
+let turn = 0; // a new sentence, or hush, makes the one before it stop
+let playing = [];
+function stop() {
+  turn++;
+  playing.forEach((s) => s.stop());
+  playing = [];
+  synth?.cancel();
+}
+
+let line; // what is being said, so that the next part can wait for it
 export function say(text, lang = 'en', after = false) {
-  if (!getState().sound || !canSay(lang)) return;
-  if (!after) synth.cancel();
+  if (!getState().sound) return;
+  if (!after) stop();
+  const mine = turn;
+  line = Promise.resolve(after && line).then(() => mine === turn && (lang === 'en' && !after ? perform(text, mine) : speak(text, lang)));
+}
+async function perform(text, mine) {
+  // On a slow connection the tablet's own voice helps out until they are here.
+  await Promise.race([recordings, new Promise((done) => setTimeout(done, 2500))]);
+  const found = clips ? text.split(/(?<=[.?!])\s+/).map(clipFor) : [];
+  if (mine !== turn) return;
+  // A child's own name or word can't be recorded beforehand. Then the tablet's voice says all of it, not half.
+  if (!found.length || found.includes(undefined)) return speak(text, 'en');
+  await awake;
+  try {
+    const sounds = await Promise.all(found.map((clip) => ctx.decodeAudioData(clip)));
+    if (mine !== turn) return;
+    let at = ctx.currentTime + 0.03;
+    playing = sounds.map((buffer) => {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+      source.start(at);
+      at += buffer.duration + 0.22;
+      return source;
+    });
+  } catch {
+    if (mine === turn) speak(text, 'en');
+  }
+}
+function speak(text, lang) {
+  if (!onDevice(lang)) return;
   // Voices read a lone "a" as "uh". Here it is nearly always the letter's name.
   const u = new SpeechSynthesisUtterance(lang === 'en' ? text.replace(/\ba(?=[.,?!]| goes\b| is for\b)/g, 'A') : text);
   const here = voicesFor(lang);
@@ -25,26 +81,27 @@ export function say(text, lang = 'en', after = false) {
   u.rate = 0.85;
   synth.speak(u);
 }
-export const hush = () => synth?.cancel();
+export const hush = stop;
 
 let ctx;
 let woken = false;
+let wake;
+const awake = new Promise((done) => (wake = done));
 // Tablets only let a page make sound after a real tap, and take it away again when the screen has been off.
-globalThis.addEventListener?.(
-  'pointerup',
-  () => {
-    if (!getState().sound) return;
-    if (!woken) synth?.speak(new SpeechSynthesisUtterance(''));
-    woken = true;
-    try {
-      ctx ??= new AudioContext();
-      if (ctx.state !== 'running') ctx.resume();
-    } catch {
-      // No audio on this device; the screen says the same thing.
-    }
-  },
-  true,
-);
+function wakeUp() {
+  if (!woken) synth?.speak(new SpeechSynthesisUtterance(''));
+  woken = true;
+  try {
+    // Without this, an iPad set to silent would play none of it.
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    ctx ??= new AudioContext();
+    if (ctx.state !== 'running') ctx.resume();
+    wake();
+  } catch {
+    // No audio on this device; the screen says the same thing.
+  }
+}
+for (const tap of ['pointerup', 'keydown']) addEventListener(tap, wakeUp, true);
 /** A few soft notes, only when a child finishes something. */
 function play(notes) {
   if (!getState().sound || ctx?.state !== 'running') return;

@@ -41,7 +41,7 @@
 - **Made for tablets.** Finger or stylus, on its side or upright. A resting palm no longer writes. The tablet's own Back button goes back a page.
 - **One small tip instead of a score.** And only one at a time.
 - **A new look.** Tall letters reach the sky, small ones sit in the grass, and tails go underground, so the picture itself shows where a letter belongs.
-- **Voices.** Lexi now speaks only with voices that live on the tablet. Some browsers offer voices that send every word to a server, children's names included.
+- **A warm voice.** Everything Lexi says in English is recorded beforehand with a natural computer voice, so it sounds the same on every tablet and works without internet. Only what can't be recorded beforehand, such as a child's own name, your own spelling words and the words in other languages, uses the tablet's own voice. Nothing that is said is sent anywhere.
 
 ## Taken out, and why
 

@@ -54,11 +54,12 @@ export default function Done({ child, today, checked, onHome, onGarden, onNextCh
             ? 'Which one do you like best? Tap it.'
             : 'Rest your hand.';
   const title = checked ? `Thank you, ${child.name}` : list.length ? `You wrote this, ${child.name}` : `Good walk, ${child.name}`;
+  const greeting = title.split(',')[0]; // a recording can't know the name
   const paper = best !== null && !checked ? 'Good choice. Now write that one on paper.' : line;
   useEffect(() => {
-    say(`${title}. ${paper}`);
+    say(`${greeting}. ${paper}`);
     return hush;
-  }, [title, paper]);
+  }, [greeting, paper]);
 
   return (
     <main className="screen" ref={ref}>
@@ -91,7 +92,7 @@ export default function Done({ child, today, checked, onHome, onGarden, onNextCh
         </h1>
         <p role="status">
           {paper}{' '}
-          <Hear small onHear={() => say(`${title}. ${paper}`)} />
+          <Hear small onHear={() => say(`${greeting}. ${paper}`)} />
         </p>
       </header>
       {!checked &&

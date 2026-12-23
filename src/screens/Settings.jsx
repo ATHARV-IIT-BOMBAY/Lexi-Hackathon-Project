@@ -336,7 +336,7 @@ export function About() {
       </section>
       <section>
         <h2>For schools</h2>
-        <p>No accounts, no ads, no analytics. Names, writing and settings are stored in the browser’s local storage on the device and are never sent anywhere. Spoken instructions use only voices that are on the device. Whoever hosts the page can see that a device asked for it, as with any website. To erase a child, use Keep it safe. On shared tablets, use initials instead of names.</p>
+        <p>No accounts, no ads, no analytics. Names, writing and settings are stored in the browser’s local storage on the device and are never sent anywhere. The voice is recorded beforehand; names and your own words are spoken by a voice on the device. Whoever hosts the page can see that a device asked for it, as with any website. To erase a child, use Keep it safe. On shared tablets, use initials instead of names.</p>
       </section>
       <section>
         <h2>Thanks</h2>
