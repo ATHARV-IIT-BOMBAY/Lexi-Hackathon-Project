@@ -25,9 +25,10 @@ const writes = (mine, first) =>
  * A pen always wins over fingers and palms. Without one, a finger that writes wins over a hand that rests.
  * onCancel: forget the stroke just begun, it was a hand. onBreak: the tablet took the touch away halfway.
  */
-export function usePen({ onStart, onMove, onEnd, onCancel = onEnd, onBreak = onCancel }) {
+export function usePen({ onStart, onMove, onEnd, onCancel = onEnd, onBreak = onCancel, onPen }) {
   const svg = useRef(null);
   const active = useRef(null);
+  const sawPen = useRef(false);
   const touches = useRef(new Map()); // every finger or palm that is down
 
   // Without this, a long press selects text and Scribble may swallow quick strokes on an iPad.
@@ -72,6 +73,8 @@ export function usePen({ onStart, onMove, onEnd, onCancel = onEnd, onBreak = onC
       if (e.button > 0) return;
       if (e.pointerType === 'pen') {
         drop(); // What was down before the pen is a hand.
+        if (!sawPen.current) onPen?.(); // And so are small marks it left on this page. Whole letters stay.
+        sawPen.current = true;
         lastPen = now();
       } else if (e.pointerType === 'touch') {
         if (now() - lastPen < PEN_RULES) return;

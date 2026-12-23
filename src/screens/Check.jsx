@@ -6,6 +6,7 @@ import { Back, Skip, Undo } from '../Icons.jsx';
 import Hear from '../Hear.jsx';
 import { ThingArt } from '../Thing.jsx';
 import { SETS, saysOf } from '../letters.js';
+import { extent } from '../recogniser.js';
 import { judge } from '../judge.js';
 import { levelOf } from '../plan.js';
 import { saveCheck, useStore } from '../store.js';
@@ -34,6 +35,7 @@ export default function Check({ child, onDone }) {
     onStart: (p) => show([...live.current, [p]]),
     onMove: (points) => live.current.length && show([...live.current.slice(0, -1), [...live.current.at(-1), ...points]]),
     onCancel: () => show(live.current.slice(0, -1)),
+    onPen: () => show(live.current.filter((s) => extent(s) > 45)),
   });
   const speak = () => {
     say(english ? `Write ${letter}. ${saysOf(letter)}.` : 'Write this letter.');

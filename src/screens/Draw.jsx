@@ -46,8 +46,12 @@ export default function Draw({ child, onDone }) {
     return () => document.removeEventListener('visibilitychange', save);
   }, [child.id, key, note]);
   // The page grows when the tablet is turned, so nothing that was drawn is cut off.
-  const W = Math.max(((note ? 420 : 262) * w) / h, lines.length ? box(lines.map((l) => l.ink)).x1 + 12 : 0);
-  const H = (W * h) / w;
+  // Measured only when it turns: while drawing, the page would run away from the finger.
+  const tall = note ? 420 : 262;
+  const [page, setPage] = useState({ w, h, tall, fit: 1 });
+  if (page.w !== w || page.h !== h || page.tall !== tall) setPage({ w, h, tall, fit: lines.length ? Math.max(1, (box(lines.map((l) => l.ink)).x1 + 12) / ((tall * w) / h)) : 1 });
+  const H = tall * page.fit;
+  const W = (H * w) / h;
   return (
     <main className="screen" ref={ref}>
       <h1 className="hidden" ref={heading} tabIndex={-1}>

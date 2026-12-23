@@ -10,6 +10,7 @@ import { useFreshFocus, useSize } from '../useSize.js';
 import { usePaths } from '../usePaths.js';
 import { usePen } from '../usePen.js';
 import { NAMES, box, cueFor, layout, nameOf, saysOf, setOf } from '../letters.js';
+import { extent } from '../recogniser.js';
 import { judge, tipFor } from '../judge.js';
 import { clueFor, daysRemembered, stepsFor } from '../plan.js';
 import { SHELLS, getState, record, useStore } from '../store.js';
@@ -107,6 +108,7 @@ function Write({ padRef, first, strokes, modelAt, guide, part, result, shell, wi
       if (!locked && padRef.current.length) show([...padRef.current.slice(0, -1), [...padRef.current.at(-1), ...points]]);
     },
     onCancel: () => !locked && show(padRef.current.slice(0, -1)),
+    onPen: () => !locked && show(padRef.current.filter((s) => extent(s) > 45)),
   });
   const b = ink.length ? box(ink) : { x0: 0, x1: width, y0: 0, y1: 100 };
   const { view } = field;
