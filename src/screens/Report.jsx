@@ -182,7 +182,7 @@ export default function Report({ child, onCheck }) {
             </thead>
             <tbody>
               {rows.map(({ item, entry, standing: s, first: then, last, note, noteTimes }) => (
-                <tr key={item}>
+                <tr key={item} className={setOf(item)}>
                   <th scope="row">
                     <span lang={setOf(item) === 'word' ? child.lang : undefined}>{item}</span>
                     <small className={s}>{STANDING[s]}</small>

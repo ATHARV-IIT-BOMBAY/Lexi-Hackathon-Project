@@ -88,7 +88,7 @@ export default function Hunt({ child, onBack }) {
             <span className="wide">Hear it</span>
           </button>
         </div>
-        <button className="quiet" aria-pressed={sound} aria-label="Sound" onClick={() => setSound(!sound)}>
+        <button className="quiet" aria-label={sound ? 'Sound on' : 'Sound off'} onClick={() => setSound(!sound)}>
           {sound ? <Speaker /> : <Muted />}
           <span className="wide">{sound ? 'Sound on' : 'Sound off'}</span>
         </button>

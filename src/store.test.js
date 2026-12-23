@@ -103,12 +103,13 @@ test('copies: everyone at once, replace or keep both, and nothing strange gets i
   for (const bad of ['', 'nope', '{}', '[]', 'null', '{"child":{"name":5}}', '{"children":[{}]}']) assert.equal(a.readBackup(bad), null, bad);
   assert.equal(a.readBackup('{"child":{"name":"Old","shell":"x","items":{"a":{"level":9,"tries":"no","good":{"at":1,"ink":[[1]]}},"!!":{}}}}')[0].items.a.level, 0);
 });
-test('the example child shows every part of Lexi', async () => {
+test('the example child shows every part of Lexi, and b opens where there is something to write', async () => {
   const sam = (await open()).makeExample();
   assert.equal(sam.example, true);
   assert.deepEqual(trickyOf(sam), ['b']);
   assert.ok(planWalk(sam).includes('b') && planListen(sam) && sam.checks.length === 2);
   assert.deepEqual([summary(sam.items.b).note, summary(sam.items.b).standing], ['looks like d', 'tricky']);
+  assert.equal(stepsFor(sam, 'b')[0], 'copy');
   assert.ok(Object.values(sam.items).some((e) => standing(e) === 'steady'));
 });
 

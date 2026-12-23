@@ -18,7 +18,7 @@ import Who from './screens/Who.jsx';
 /** The land is the same on every screen, so one fades into the next instead of jumping. */
 function gently(change) {
   if (!document.startViewTransition || wantsStill()) change();
-  else document.startViewTransition(() => flushSync(change));
+  else document.startViewTransition(() => flushSync(change)).ready.catch(() => {}); // Skipped when the tab is hidden or the child is quicker.
 }
 
 export default function App() {

@@ -83,6 +83,8 @@ export function planWalk(child) {
 export function stepsFor(child, item) {
   const entry = entryOf(child, item);
   const level = levelOf(child, item);
+  // Visitors come to see what Lexi says about a wrong letter, so the example child's b opens where there is something to write.
+  if (child.example && isTricky(entry)) return ['copy', 'memory'];
   if (isTricky(entry) || !level) return setOf(item) === 'word' && canSpell(child, item) ? ['copy', 'memory'] : ['watch', 'trace', 'copy', 'memory'];
   if (level === 1) return ['trace', 'copy', 'memory'];
   if (level === 2) return ['copy', 'memory'];

@@ -330,10 +330,10 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
   };
 
   // --- Where things go ---
-  const portrait = size.w < 900;
+  const portrait = size.w < 900 && size.h > size.w;
   const beside = step === 'copy' && letter && !now.helped;
   const room = Math.max(width, 80);
-  const edges = [top.h + 26, portrait ? 176 : 118];
+  const edges = [top.h + 26, portrait ? 176 : size.h < 520 ? 84 : 118];
   const view = viewFor(size, edges, 0, beside ? room * 2 + APART : width, child.lines);
   const field = { view, plain: child.plain, strokes, shell };
   const model = (word && step === 'copy' && !result) || result?.issue === 'compare';
@@ -374,7 +374,7 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
             <span className="wide">Hear it</span>
           </button>
         </div>
-        <button className="quiet" aria-pressed={sound} aria-label="Sound" onClick={() => setSound(!sound)}>
+        <button className="quiet" aria-label={sound ? 'Sound on' : 'Sound off'} onClick={() => setSound(!sound)}>
           {sound ? <Speaker /> : <Muted />}
           <span className="wide">{sound ? 'Sound on' : 'Sound off'}</span>
         </button>

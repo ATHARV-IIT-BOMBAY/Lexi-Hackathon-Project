@@ -76,7 +76,8 @@ export default function Garden({ child, fresh = [], onBack, onDraw, onPractise }
     const now = entry.good?.ink ?? layout(l).strokes;
     const order = fresh.indexOf(l);
     return (
-      <button key={l} className={on ? 'plot on' : 'plot'} onClick={() => tap(l, english ? `${saysOf(l)}.` : l)} aria-label={english ? saysOf(l) : l}>
+      <button key={l} className={on ? 'plot on' : 'plot'} onClick={() => tap(l, english ? `${saysOf(l)}.` : l)}>
+        <span className="hidden">{english ? saysOf(l) : l}</span>
         <span key={on ? picked.n : 0} className={order >= 0 && !on ? 'hop grow' : 'hop'} style={order >= 0 ? { animationDelay: `${0.5 + order * 0.45}s` } : undefined}>
           <Thing letter={l} grounded days={days} />
         </span>

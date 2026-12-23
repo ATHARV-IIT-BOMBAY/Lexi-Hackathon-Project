@@ -53,8 +53,8 @@ export default function Check({ child, onDone }) {
     if (n + 1 < 26) setN(n + 1);
     else onDone(answers.current);
   };
-  const portrait = size.w < 900;
-  const view = viewFor(size, [top.h + 26, portrait ? 176 : 118], 0, 80, child.lines);
+  const portrait = size.w < 900 && size.h > size.w;
+  const view = viewFor(size, [top.h + 26, portrait ? 176 : size.h < 520 ? 84 : 118], 0, 80, child.lines);
 
   return (
     <main className="screen practice" ref={ref}>
