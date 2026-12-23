@@ -213,13 +213,14 @@ export function walked(id, item) {
   if (walk?.left.includes(item)) updateChild(id, { walk: { ...walk, left: walk.left.filter((i) => i !== item) } });
 }
 
-/** One letter of an alphabet check, saved as soon as it is written. `at` is when the check began, so its letters stay together. */
-export function saveCheck(id, at, letter, result, ink) {
-  record(id, letter, 'check', result, ink);
+/** One letter of an alphabet check, saved as soon as it is written. There is one check a day: a second go that day carries on with it. */
+export function saveCheck(id, letter, result, ink, at = Date.now()) {
+  record(id, letter, 'check', result, ink, at);
   const { checks, walk } = childOf(id) ?? {};
   if (!checks) return;
-  const now = checks.find((k) => k.at === at) ?? { at, right: [], ink: {} };
-  const next = { at, right: result.ok ? [...now.right, letter] : now.right, ink: { ...now.ink, [letter]: slim(ink) } };
+  const now = checks.find((k) => dayOf(k.at) === dayOf(at)) ?? { at, right: [], ink: {} };
+  const right = now.right.filter((l) => l !== letter).concat(result.ok ? letter : []);
+  const next = { at: now.at, right, ink: { ...now.ink, [letter]: slim(ink) } };
   // What it shows decides what to practise, so a walk that was planned before it is planned again.
   updateChild(id, { checks: firstAndLast([...checks.filter((k) => k !== now), next]), walk: walk?.left.length ? undefined : walk });
 }

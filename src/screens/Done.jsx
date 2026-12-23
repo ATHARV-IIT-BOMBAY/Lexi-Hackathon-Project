@@ -23,7 +23,7 @@ function lineUp(today) {
 }
 
 /** The end of a walk: everything written today, standing together, and what grew from it. The snail walks past it all once. */
-export default function Done({ child, today, checked, onHome, onGarden }) {
+export default function Done({ child, today, checked, onHome, onGarden, onNextChild }) {
   const [ref, { w, h }] = useSize();
   const heading = useFreshFocus('done');
   const [best, setBest] = useState(null);
@@ -114,6 +114,11 @@ export default function Done({ child, today, checked, onHome, onGarden }) {
         <button className={grown ? 'second leave' : 'go leave'} onClick={onHome}>
           Back to my letters
         </button>
+        {onNextChild && (
+          <button className="second" onClick={onNextChild}>
+            Next child
+          </button>
+        )}
         {grown > 0 && (
           <button className="go" onClick={onGarden}>
             See my garden

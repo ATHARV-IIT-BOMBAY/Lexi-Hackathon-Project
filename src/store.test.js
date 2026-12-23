@@ -62,7 +62,7 @@ test('a class of 14 fits on one tablet for a school year', async () => {
   a.addChild({ name: 'Maya' });
   const { id } = a.getState().children[0];
   for (const item of [...SETS.small, ...SETS.capital, ...SETS.number, 'dog', 'cat', 'frog', 'jump', 'elephant']) for (let i = 0; i < 40; i++) a.record(id, item, 'listen', i % 4 ? right : wrong, ink(item), Date.now() - (40 - i) * DAY);
-  for (let n = 0; n < 4; n++) for (const l of SETS.small) a.saveCheck(id, n, l, right, ink(l));
+  for (let n = 1; n <= 4; n++) for (const l of SETS.small) a.saveCheck(id, l, right, ink(l), n * DAY);
   const size = JSON.stringify(a.getState().children[0]).length;
   assert.ok(size * 14 < 4e6, `one child takes ${size} characters`); // browsers keep about 5.2 million
 });
@@ -235,8 +235,9 @@ test('a check saves every letter at once, and what was known grows', async () =>
   a.addChild({ name: 'Maya' });
   const { id } = a.getState().children[0];
   a.beginWalk(id);
-  a.saveCheck(id, 1000, 'a', right, ink('a'));
-  a.saveCheck(id, 1000, 'b', wrong, ink('d'));
+  a.saveCheck(id, 'a', wrong, ink('o'));
+  a.saveCheck(id, 'b', wrong, ink('d'));
+  a.saveCheck(id, 'a', right, ink('a')); // a second go on the same day
   assert.equal(a.getState().children[0].walk, undefined, 'and the next walk is planned again');
   const [maya] = (await open()).getState().children; // opened again halfway
   assert.deepEqual([maya.checks.length, maya.checks[0].right, Object.keys(maya.checks[0].ink), levelOf(maya, 'a'), levelOf(maya, 'b')], [1, ['a'], ['a', 'b'], 3, 0]);
@@ -245,9 +246,9 @@ test('the very first check is kept, however many follow', async () => {
   const a = await open();
   a.addChild({ name: 'Maya' });
   const { id } = a.getState().children[0];
-  for (let n = 1; n <= 7; n++) a.saveCheck(id, n, 'a', right, ink('a'));
-  assert.deepEqual(a.getState().children[0].checks.map((k) => k.at), [1, 5, 6, 7]);
-  assert.deepEqual((await open()).getState().children[0].checks.map((k) => k.at), [1, 5, 6, 7]);
+  for (let n = 1; n <= 7; n++) a.saveCheck(id, 'a', right, ink('a'), n * DAY);
+  assert.deepEqual(a.getState().children[0].checks.map((k) => k.at / DAY), [1, 5, 6, 7]);
+  assert.deepEqual((await open()).getState().children[0].checks.map((k) => k.at / DAY), [1, 5, 6, 7]);
 });
 test('hunts hold four of the letter and only use lookalikes the child has met', () => {
   for (const l of SETS.small) {

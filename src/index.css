@@ -57,7 +57,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .start-number { font: 700 10px 'Andika', sans-serif; letter-spacing: 0; fill: #fff; }
 .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 1.6s ease-in-out 3; }
 @keyframes pulse { 50% { transform: scale(1.25); opacity: 0.35; } }
-.actions { position: absolute; inset: auto 0 max(28px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 1rem; pointer-events: none; }
+.actions { position: absolute; inset: auto 0 max(28px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; pointer-events: none; }
 .actions button { pointer-events: auto; }
 .actions .second:first-child:not(:only-child) { min-width: 150px; }
 

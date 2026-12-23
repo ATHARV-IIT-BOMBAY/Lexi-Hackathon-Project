@@ -19,7 +19,6 @@ export default function Check({ child, onDone }) {
   const [topRef, top] = useSize({ w: 0, h: 96 });
   const [n, setN] = useState(0);
   const [ink, setInk] = useState([]);
-  const [began] = useState(() => Date.now());
   const [before] = useState(child); // what had grown before this check
   const live = useRef([]);
   const today = useRef([]);
@@ -56,10 +55,11 @@ export default function Check({ child, onDone }) {
   };
 
   // Every letter is saved as soon as it is done, so nothing is lost if the tablet falls asleep halfway.
-  const keep = () => {
+  const keep = (stopping) => {
     if (!live.current.length) return;
     const result = judge(letter, live.current, { forms: child.forms, lefty: child.lefty });
-    saveCheck(child.id, began, letter, result, live.current);
+    if (stopping && !result.ok) return; // Half a letter is not held against anyone.
+    saveCheck(child.id, letter, result, live.current);
     today.current.push({ item: letter, ink: live.current, ok: true, ...(result.ok && levelOf(before, letter) < 3 && { gift: 1 }) });
   };
   const next = () => {
@@ -80,7 +80,7 @@ export default function Check({ child, onDone }) {
         <button
           className="quiet leave"
           onClick={() => {
-            keep();
+            keep(true);
             onDone(today.current);
           }}
         >

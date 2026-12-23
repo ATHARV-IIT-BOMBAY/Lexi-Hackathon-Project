@@ -57,7 +57,7 @@ function Gate({ onPass, onBack }) {
 function Everyone({ child, children }) {
   const month = lastDays(28).map(dayOf);
   return (
-    <details className="everyone no-print">
+    <details key={child.id} className="everyone no-print">
       <summary>Everyone on this tablet</summary>
       <table>
         <thead>

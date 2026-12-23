@@ -59,8 +59,6 @@ export default function App() {
     return () => window.removeEventListener('popstate', back);
   }, []);
   const home = () => go('home');
-  // On a shared tablet the next one may be somebody else.
-  const nextOne = () => go(children.length > 1 ? 'who' : 'home');
   const walk = (again) => go('practice', () => ({ items: beginWalk(getState().activeId, again), walk: true }));
   const welcome = (child) =>
     go('practice', () => {
@@ -86,7 +84,7 @@ export default function App() {
         />
       );
     case 'done':
-      return <Done child={child} today={at.today} checked={at.checked} onHome={nextOne} onGarden={() => go('garden', { fresh: at.today.filter((t) => t.gift === 1).map((t) => t.item) })} />;
+      return <Done child={child} today={at.today} checked={at.checked} onHome={home} onNextChild={children.length > 1 ? () => go('who') : undefined} onGarden={() => go('garden', { fresh: at.today.filter((t) => t.gift === 1).map((t) => t.item) })} />;
     case 'garden':
       return <Garden child={child} fresh={at.fresh} onBack={home} onDraw={() => go('draw')} onPractise={(l) => go('practice', { items: [l] })} />;
     case 'draw':

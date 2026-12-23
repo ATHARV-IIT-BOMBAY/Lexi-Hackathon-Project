@@ -40,7 +40,8 @@ function see(strokes, once) {
 const TALLER = { a: 'd', n: 'h' };
 /** Is it a fair try at this item, and if not, what does it look like? `lead` is how far another letter may be ahead. */
 function weigh(score, item, sure, lead = 3) {
-  const tall = score.top > 22 && TALLER[item];
+  // A small but well-made d is still a d: there the round part is less than about two thirds of the stick.
+  const tall = score.top > 22 && score(item) > -4.5 && TALLER[item];
   const mine = tall ? Math.max(score(item), score(tall)) : score(item);
   let best = -Infinity;
   let saw = null;

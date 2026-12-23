@@ -53,6 +53,7 @@ test('a round part that is a little low does not turn an a into a d', () => {
   const low = (item, top) => move(ink(item), (x, y) => [x, y < top ? y : 100 - (100 - y) * 0.8]); // everything but the top of the stick is lower
   for (const care of ['gentle', 'usual']) assert.equal(judge('a', [[...low('a', 0)[0].slice(0, -2), [80, 40], [80, 100]]], { care }).ok, true, care);
   assert.equal(judge('a', ink('d')).saw, 'd');
+  assert.equal(judge('a', move(ink('d'), (x, y) => [x * 0.6, 100 - (100 - y) * 0.6])).saw, 'd', 'even a small one');
   assert.equal(judge('n', ink('h')).saw, 'h');
 });
 test('a big letter for a small one is pointed out', () => {
