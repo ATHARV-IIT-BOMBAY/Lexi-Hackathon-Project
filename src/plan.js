@@ -151,10 +151,10 @@ export function summary(entry) {
   const last = tries.slice(-5);
   const right = (list) => ({ right: list.filter(sure).length, of: list.length });
   const counts = {};
-  // What went wrong comes first. Untidy but right only matters when nothing did.
+  // What went wrong comes first, unless it was a single slip. Then what is untidy again and again says more.
   const recent = tries.slice(-10);
   const missed = recent.filter((t) => !sure(t) && noteOf(t));
-  (missed.length ? missed : recent).forEach((t) => {
+  (missed.length > 1 || isTricky(entry) ? missed : recent).forEach((t) => {
     const note = noteOf(t);
     if (note) counts[note] = (counts[note] ?? 0) + 1;
   });

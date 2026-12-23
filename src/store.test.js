@@ -214,6 +214,8 @@ test('the report shows change, and says when letters float or are too small', ()
   // A letter that came out as another one matters more than an untidy one.
   const both = { level: 3, tries: [...floats.tries, ...tries(false, false), ...floats.tries] };
   assert.deepEqual([summary(both).note, summary(both).noteTimes], ['looks like d', '2 of the last 8']);
+  const slip = { level: 3, tries: [...tries(false), ...floats.tries, ...floats.tries] };
+  assert.equal(summary(slip).note, 'floats above the line', 'but one old slip does not hide a habit');
 });
 test('a walk lasts the day and can be picked up again', async () => {
   const a = await open();

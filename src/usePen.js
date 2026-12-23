@@ -10,6 +10,15 @@ let lastPen = -Infinity; // kept between letters, so a palm is still a palm on t
 const now = () => performance.now();
 const spot = (e) => [e.clientX, e.clientY];
 const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+/** Measures how far a touch moves from here on. */
+function measureAgain(touch) {
+  touch.from = touch.still;
+  touch.points = touch.points.slice(-1);
+  touch.far = 0;
+}
+/** Is `mine` writing, and `first` only a hand? Either `first` rests, or `mine` has gone much further. */
+const writes = (mine, first) =>
+  mine.far > STILL && ((!mine.isHand && now() - first.since > (first.far < SMUDGE ? PAUSE : 3 * PAUSE)) || mine.far > 2 * Math.max(first.far, STILL));
 
 /**
  * Turns touches into strokes, in letter units.
@@ -42,14 +51,19 @@ export function usePen({ onStart, onMove, onEnd, onCancel = onEnd, onBreak = onC
     if (active.current !== null) onCancel?.();
     active.current = null;
   };
+  /** From here on this touch writes. How far the others move is measured from now, so a palm that slides along a word stays a palm. */
+  const begin = (id, points) => {
+    active.current = id;
+    touches.current.forEach((touch, other) => other !== id && measureAgain(touch));
+    onStart(points[0]);
+    if (points.length > 1) onMove(points.slice(1));
+  };
   /** The first touch turned out to be a hand, and this one is writing. Nothing it wrote so far is lost. */
   const takeOver = (id, mine, hand) => {
-    hand.isHand = true;
-    if (hand.far < SMUDGE) drop();
+    if (hand.far < SMUDGE || hand.tookOver) drop();
     else onEnd?.();
-    active.current = id;
-    onStart(mine.points[0]);
-    onMove(mine.points.slice(1));
+    [hand.isHand, mine.isHand, mine.tookOver] = [true, false, true];
+    begin(id, mine.points);
   };
 
   return {
@@ -68,9 +82,7 @@ export function usePen({ onStart, onMove, onEnd, onCancel = onEnd, onBreak = onC
       } catch {
         // The touch has already ended.
       }
-      if (active.current !== null) return;
-      active.current = e.pointerId;
-      onStart(toUnits(e));
+      if (active.current === null) begin(e.pointerId, [toUnits(e)]);
     },
     onPointerMove(e) {
       if (e.pointerType === 'pen') lastPen = now();
@@ -84,7 +96,7 @@ export function usePen({ onStart, onMove, onEnd, onCancel = onEnd, onBreak = onC
       }
       if (active.current === e.pointerId) return onMove(points);
       const first = touches.current.get(active.current);
-      if (mine && first && !mine.isHand && mine.far > STILL && now() - first.since > (first.far < SMUDGE ? PAUSE : 3 * PAUSE)) takeOver(e.pointerId, mine, first);
+      if (mine && first && writes(mine, first)) takeOver(e.pointerId, mine, first);
     },
     onPointerUp(e) {
       const mine = touches.current.get(e.pointerId);
