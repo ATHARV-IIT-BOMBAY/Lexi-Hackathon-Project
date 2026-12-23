@@ -4,7 +4,7 @@ import { ThingArt } from '../Thing.jsx';
 import { box, setOf } from '../letters.js';
 import { SHELLS } from '../store.js';
 import { daysRemembered } from '../plan.js';
-import { Speaker } from '../Icons.jsx';
+import Hear from '../Hear.jsx';
 import { hush, pop, say } from '../sound.js';
 import { useFreshFocus, useSize, wantsStill } from '../useSize.js';
 
@@ -27,7 +27,8 @@ export default function Done({ child, today, checked, onHome, onGarden }) {
   const [ref, { w, h }] = useSize();
   const heading = useFreshFocus('done');
   const [best, setBest] = useState(null);
-  const { list, width } = useMemo(() => lineUp(today), [today]);
+  // Only what came out right stands here, so nobody is asked to copy a backwards letter onto paper.
+  const { list, width } = useMemo(() => lineUp(today.filter((t) => t.ok)), [today]);
 
   const portrait = h > w;
   const H = Math.max(portrait ? 350 : 356, ((width + 130) * h) / w);
@@ -42,15 +43,16 @@ export default function Done({ child, today, checked, onHome, onGarden }) {
   const stop = width + 14;
   const from = view.x + 10;
 
-  const line = checked
-    ? 'Now Lexi knows which letters to practise with you.'
-    : grown === 1
+  const line =
+    grown === 1
       ? 'Something new is growing in your garden.'
       : grown
         ? `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six'][grown] ?? grown} new things are growing in your garden.`
-        : list.length > 1
-          ? 'Which one do you like best? Tap it.'
-          : 'Rest your hand.';
+        : checked
+          ? 'Now Lexi knows which letters to practise with you.'
+          : list.length > 1
+            ? 'Which one do you like best? Tap it.'
+            : 'Rest your hand.';
   const title = checked ? `Thank you, ${child.name}` : list.length ? `You wrote this, ${child.name}` : `Good walk, ${child.name}`;
   const paper = best !== null && !checked ? 'Good choice. Now write that one on paper.' : line;
   useEffect(() => {
@@ -83,6 +85,15 @@ export default function Done({ child, today, checked, onHome, onGarden }) {
           <SnailAt at={[best === null ? stop : list[best].mid, 101]} shell={shell} size={0.72} happy />
         </g>
       </svg>
+      <header className="welcome-top">
+        <h1 ref={heading} tabIndex={-1}>
+          {title}
+        </h1>
+        <p role="status">
+          {paper}{' '}
+          <Hear small onHear={() => say(`${title}. ${paper}`)} />
+        </p>
+      </header>
       {!checked &&
         list.length > 1 &&
         list.map((t, i) => (
@@ -99,19 +110,8 @@ export default function Done({ child, today, checked, onHome, onGarden }) {
             }}
           />
         ))}
-      <header className="welcome-top">
-        <h1 ref={heading} tabIndex={-1}>
-          {title}
-        </h1>
-        <p role="status">
-          {paper}{' '}
-          <button className="quiet small" onClick={() => say(`${title}. ${paper}`)} aria-label="Hear it">
-            <Speaker />
-          </button>
-        </p>
-      </header>
       <footer className="actions">
-        <button className={grown ? 'second' : 'go'} onClick={onHome}>
+        <button className={grown ? 'second leave' : 'go leave'} onClick={onHome}>
           Back to my letters
         </button>
         {grown > 0 && (

@@ -89,7 +89,7 @@ export default function Welcome({ onDone, onCancel, onVisit }) {
         </button>
         <div className="small-print">
           {onCancel ? (
-            <button type="button" className="link" onClick={onCancel}>
+            <button type="button" className="link leave" onClick={onCancel}>
               Go back
             </button>
           ) : (

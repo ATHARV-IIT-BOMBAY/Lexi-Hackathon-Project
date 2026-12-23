@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Bands, Cloud, Hills, Strokes } from '../Land.jsx';
 import Thing from '../Thing.jsx';
-import { Back, Pencil, Speaker } from '../Icons.jsx';
+import { Back, Pencil } from '../Icons.jsx';
+import Hear from '../Hear.jsx';
 import { NAMES, SETS, box, layout, saysOf } from '../letters.js';
 import { daysRemembered, levelOf } from '../plan.js';
 import { SHELLS, updateChild } from '../store.js';
@@ -43,7 +44,7 @@ export default function Garden({ child, fresh = [], onBack, onDraw, onPractise }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const tap = (id, words) => {
-    setPicked((p) => ({ id, n: (p?.n ?? 0) + 1 }));
+    setPicked((p) => ({ id, words, n: (p?.n ?? 0) + 1 }));
     pop();
     if (words) say(words, english || words.length > 1 ? 'en' : child.lang);
   };
@@ -104,7 +105,7 @@ export default function Garden({ child, fresh = [], onBack, onDraw, onPractise }
     <main className={hour >= 18 || hour < 6 ? 'garden evening' : 'garden'}>
       <Hills />
       <header className="garden-top">
-        <button className="quiet" onClick={onBack}>
+        <button className="quiet leave" onClick={onBack}>
           <Back />
           Back
         </button>
@@ -174,11 +175,9 @@ export default function Garden({ child, fresh = [], onBack, onDraw, onPractise }
             </button>
           </>
         ) : (
-          <p>
-            {line}
-            <button className="quiet small" onClick={() => say(line)} aria-label="Hear it">
-              <Speaker />
-            </button>
+          <p role="status">
+            {picked?.words ?? first}
+            <Hear small onHear={() => say(picked?.words ?? first)} />
           </p>
         )}
       </footer>

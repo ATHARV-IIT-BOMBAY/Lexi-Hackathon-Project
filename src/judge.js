@@ -16,6 +16,21 @@ const rivals = Object.fromEntries(
     }),
   ),
 );
+/** The lines that cross the longest one, like the bar of a t, however short they are. */
+function bars(strokes) {
+  const main = box([strokes.reduce((a, s) => (extent(s) > extent(a) ? s : a))]);
+  const tall = main.y1 - main.y0;
+  return strokes.filter((s) => {
+    const b = box([s]);
+    const y = (b.y0 + b.y1) / 2;
+    return b.x1 - b.x0 > Math.max(tall * 0.1, 1.6 * (b.y1 - b.y0)) && b.x0 < main.x1 && b.x1 > main.x0 && y > main.y0 + tall * 0.12 && y < main.y0 + tall * 0.8;
+  });
+}
+/** The recogniser's view, except that something with a line across it is never an l. */
+function see(strokes) {
+  const score = look(strokes);
+  return strokes.length > 1 && bars(strokes).length ? (item) => (item === 'l' ? -9 : score(item)) : score;
+}
 /** Is it a fair try at this item, and if not, what does it look like? */
 function weigh(score, item, sure) {
   const mine = score(item);
@@ -39,8 +54,9 @@ function clean(strokes) {
   const lines = strokes.filter((s) => extent(s) >= biggest * 0.2);
   if (lines.length === strokes.length) return strokes;
   const boxes = lines.map((s) => box([s]));
+  const across = bars(strokes);
   return strokes.filter((s) => {
-    if (lines.includes(s)) return true;
+    if (lines.includes(s) || across.includes(s)) return true;
     const [x, y] = s[0];
     const near = Math.max(12, biggest * 0.25);
     return boxes.some((b) => y < b.y0 + 6 && b.y0 - y < biggest * 0.9 && x > b.x0 - near && x < b.x1 + near);
@@ -58,7 +74,7 @@ function missingPart(item, ink, forms, sure) {
     const b = box(rest);
     const scale = Math.max(a.x1 - a.x0, a.y1 - a.y0) / Math.max(b.x1 - b.x0, b.y1 - b.y0, 1);
     const part = want[k].map(([x, y]) => [(a.x0 + a.x1) / 2 + (x - (b.x0 + b.x1) / 2) * scale, (a.y0 + a.y1) / 2 + (y - (b.y0 + b.y1) / 2) * scale]);
-    if (weigh(look([...ink, part]), item, Math.max(sure, 0)).ok) return part;
+    if (weigh(see([...ink, part]), item, Math.max(sure, 0)).ok) return part;
   }
   return null;
 }
@@ -110,6 +126,8 @@ function making(item, ink, forms, lefty) {
   const want = splitDots(strokesOf(item, forms)).lines;
   // Some schools begin A, M and N from the bottom.
   if (!'AMN'.includes(item) && upwards(lines, want)) return 'start';
+  // These begin and end on the ground, so where they end says nothing.
+  if ('bhkmnpr'.includes(item) && inside(first[0], b)[1] > 0.5) return 'start';
   if ('uvwyzUVWZ7'.includes(item) && lines.length === 1 && inside(first[0], b)[0] > 0.6) return 'start';
   if (ROUND.includes(item) && !(lefty && 'oO0Q'.includes(item)) && turning(first) > 100) return 'direction';
   if (setOf(item) !== 'small' || lines.length < 2) return null;
@@ -152,9 +170,11 @@ export function judge(item, rawInk, options) {
   const result = judgeInk(item, rawInk, options);
   if (result.issue !== 'shape' && result.issue !== 'compare') return result;
   // Unclear, with a dot above it? The dot may be a stray tap.
-  const biggest = Math.max(...rawInk.filter((s) => s.length).map(extent));
-  const lines = rawInk.filter((s) => s.length && extent(s) >= biggest * 0.2);
-  return lines.length < rawInk.length ? judgeInk(item, lines, options) : result;
+  const ink = rawInk.filter((s) => s.length);
+  const biggest = Math.max(...ink.map(extent));
+  const across = bars(ink);
+  const lines = ink.filter((s) => extent(s) >= biggest * 0.2 || across.includes(s));
+  return lines.length < ink.length ? judgeInk(item, lines, options) : result;
 }
 function judgeInk(item, rawInk, { forms = {}, care = 'usual', lefty = false, misses = 0 } = {}) {
   const strokes = rawInk.filter((s) => s.length);
@@ -168,7 +188,7 @@ function judgeInk(item, rawInk, { forms = {}, care = 'usual', lefty = false, mis
   };
   if (setOf(item) === 'word') return judgeWord(item, ink, sure) ?? fine();
 
-  const score = look(ink);
+  const score = see(ink);
   const seen = weigh(score, item, sure);
   // A wobbly i can look like a j. On the lines there is no doubt: a j goes under the ground.
   if (item === 'j' && seen.ok && score('i') > seen.mine - 4 && box(ink).y1 < 112) return { ok: false, issue: 'wrong', saw: 'i' };
@@ -178,7 +198,7 @@ function judgeInk(item, rawInk, { forms = {}, care = 'usual', lefty = false, mis
   if (part) return { ok: false, issue: 'part', part };
   if (seen.ok) return fine();
   if (ONE_WAY.has(item)) {
-    const turned = look(mirror(ink))(item);
+    const turned = see(mirror(ink))(item);
     if (turned >= 0 && turned > seen.mine + 2 && turned > (seen.saw ? seen.best : -9)) return { ok: false, issue: 'flipped' };
   }
   return seen.saw ? { ok: false, issue: 'wrong', saw: seen.saw } : { ok: false, issue: 'shape' };
@@ -195,7 +215,7 @@ function judgeWord(word, ink, sure) {
   const looks = new Map(); // each run of neighbouring strokes is only looked at once
   const at = (i, n) => {
     const key = i * 16 + n;
-    if (!looks.has(key)) looks.set(key, look(strokes.slice(i, i + n)));
+    if (!looks.has(key)) looks.set(key, see(strokes.slice(i, i + n)));
     return looks.get(key);
   };
   const fits = (l, i, n) => {
@@ -214,7 +234,7 @@ function judgeWord(word, ink, sure) {
     for (let k = 1; k <= l.marks && k < n && !best.ok; k++) {
       groups = groups.flatMap((g) => g.map((_, drop) => g.filter((_, m) => m !== drop)));
       for (const g of groups) {
-        const bare = weigh(look(g), l.letter, sure);
+        const bare = weigh(see(g), l.letter, sure);
         if (bare.mine > best.mine) best = bare;
       }
     }
@@ -252,7 +272,7 @@ function judgeWord(word, ink, sure) {
 }
 
 const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
-const PRAISE = [(n) => `That’s ${n}.`, (n) => `Yes, that’s ${n}.`, (n) => `That’s ${n}, right on the ground line.`];
+const PRAISE = [(n) => `That’s ${n}.`, (n) => `Yes, that’s ${n}.`, (n) => `You wrote ${n}.`];
 
 /** The one thing the snail says. `turn` only varies the wording. */
 export function tipFor(item, { issue, saw, nth }, { forms = {}, turn = 0 } = {}) {

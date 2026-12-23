@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { planListen } from './plan.js';
-import { beginWalk, getState, saveCheck, useStore, walked } from './store.js';
+import { beginWalk, getState, useStore, walked } from './store.js';
 import { canSay } from './sound.js';
 import { wantsStill } from './useSize.js';
 import Check from './screens/Check.jsx';
@@ -21,6 +21,15 @@ function gently(change) {
   else document.startViewTransition(() => flushSync(change)).ready.catch(() => {}); // Skipped when the tab is hidden or the child is quicker.
 }
 
+/** Zoomed in on a page for grown-ups? The next page opens at its normal size, because writing can't be zoomed out again. */
+function unzoom() {
+  if ((window.visualViewport?.scale ?? 1) < 1.02) return;
+  const meta = document.querySelector('meta[name=viewport]');
+  const before = meta.content;
+  meta.content = `${before}, maximum-scale=1`;
+  setTimeout(() => (meta.content = before), 300);
+}
+
 export default function App() {
   const { children, activeId } = useStore();
   // When several children share the tablet, ask who is writing before anything else.
@@ -29,7 +38,24 @@ export default function App() {
   const [grownup, setGrownup] = useState(false);
   const child = children.find((c) => c.id === activeId);
 
-  const go = (screen, more = {}) => gently(() => setAt({ screen, ...more }));
+  const go = (screen, more = {}) => {
+    if (screen !== 'home' && !history.state?.lexi) history.pushState({ lexi: true }, '');
+    gently(() => {
+      setAt({ screen, ...more });
+      window.scrollTo(0, 0);
+      unzoom();
+    });
+  };
+  // The tablet's own Back button does what Stop or Back on the page does. Only on the first page does it leave Lexi.
+  useEffect(() => {
+    const back = () => {
+      const leave = document.querySelector('.leave');
+      if (leave) leave.click();
+      else history.back();
+    };
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, []);
   const home = () => {
     setGrownup(false);
     go('home');
@@ -65,10 +91,7 @@ export default function App() {
       return (
         <Check
           child={child}
-          onDone={(answers) => {
-            saveCheck(child.id, answers);
-            go('done', { checked: true, today: Object.entries(answers).map(([item, a]) => ({ item, ink: a.ink, ok: true })) });
-          }}
+          onDone={(today) => (today.length ? go('done', { checked: true, today }) : home())}
         />
       );
     case 'grownups':

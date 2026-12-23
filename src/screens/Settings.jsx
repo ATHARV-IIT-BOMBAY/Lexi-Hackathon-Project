@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Strokes } from '../Land.jsx';
 import OpenCopy from './OpenCopy.jsx';
-import { SETS, STYLES, box, canWrite, strokesOf } from '../letters.js';
-import { WORDS, dayOf, planWalk } from '../plan.js';
+import { SETS, STYLES, box, canWrite, cueFor, setOf, strokesOf } from '../letters.js';
+import { WORDS, dayOf, planWalk, trickyOf } from '../plan.js';
 import { MAX_WORD, backupOf, removeChild, setFocus, setSound, updateChild, useStore, walkOf } from '../store.js';
 import { canSay } from '../sound.js';
 import { ago } from '../dates.js';
 import { inSafariTab } from '../install.js';
 import { print } from '../print.js';
+import { useFreshFocus } from '../useSize.js';
 
 const LANGS = { en: 'English', es: 'Spanish', fr: 'French', de: 'German', it: 'Italian' };
 
@@ -15,11 +16,13 @@ const LANGS = { en: 'English', es: 'Spanish', fr: 'French', de: 'German', it: 'I
 export function NextWalk({ child }) {
   const [tab, setTab] = useState('small');
   const [word, setWord] = useState('');
+  const field = useRef(null);
   const { focus } = child;
   const toggle = (l) => setFocus(child.id, focus.includes(l) ? focus.filter((x) => x !== l) : [...focus, l]);
   const walk = walkOf(child);
   const coming = walk.left.length ? walk.left : planWalk(child);
-  const words = [...new Set([child.name, ...child.words])].filter(canWrite);
+  // Also what was chosen before or keeps going wrong, so it can be put on the walk or taken off again.
+  const words = [...new Set([child.name, ...child.words, ...focus, ...trickyOf(child)])].filter((w) => setOf(w) === 'word' && canWrite(w));
   const list = tab === 'word' ? words : SETS[tab];
   const clean = word.trim();
   const problem = clean && (clean.length > MAX_WORD ? `Up to ${MAX_WORD} letters.` : !canWrite(clean) ? 'Lexi can’t draw one of these letters yet.' : '');
@@ -29,7 +32,9 @@ export function NextWalk({ child }) {
         <h2>The next walk</h2>
         <p className="coming">
           {coming.map((i) => (
-            <span key={i}>{i}</span>
+            <span key={i} lang={setOf(i) === 'word' ? child.lang : undefined}>
+              {i}
+            </span>
           ))}
         </p>
         <p>
@@ -44,7 +49,7 @@ export function NextWalk({ child }) {
         </div>
         <div className={`pick ${tab}`} role="group" aria-label="For the next walk">
           {list.map((l) => (
-            <button key={l} aria-pressed={focus.includes(l)} onClick={() => toggle(l)}>
+            <button key={l} aria-pressed={focus.includes(l)} lang={tab === 'word' ? child.lang : undefined} onClick={() => toggle(l)}>
               {l}
             </button>
           ))}
@@ -68,11 +73,12 @@ export function NextWalk({ child }) {
             if (!clean || problem) return;
             updateChild(child.id, { words: [...new Set([clean, ...child.words])] });
             setWord('');
+            field.current.focus();
           }}
         >
           <label>
             Add a word, such as this week’s spelling
-            <input value={word} onChange={(e) => setWord(e.target.value)} autoCapitalize="none" autoComplete="off" autoCorrect="off" lang={child.lang} aria-describedby="word-problem" />
+            <input ref={field} value={word} onChange={(e) => setWord(e.target.value)} autoCapitalize="none" autoComplete="off" autoCorrect="off" lang={child.lang} aria-describedby="word-problem" />
           </label>
           <button className="second" disabled={!clean || Boolean(problem)}>
             Add word
@@ -86,7 +92,7 @@ export function NextWalk({ child }) {
             {child.words.map((w) => (
               <li key={w}>
                 <span lang={child.lang}>{w}</span>
-                <button className="quiet" aria-label={`Remove ${w}`} onClick={() => updateChild(child.id, { words: child.words.filter((x) => x !== w) })}>
+                <button className="quiet" aria-label={`Remove ${w}`} onClick={() => updateChild(child.id, { words: child.words.filter((x) => x !== w), focus: focus.filter((x) => x !== w) })}>
                   Remove
                 </button>
               </li>
@@ -188,7 +194,7 @@ export function Settings({ child }) {
             .map((l) => (
               <div key={l} role="group" aria-label={`How ${l} looks`}>
                 {[0, ...STYLES[l].map((_, i) => i + 1)].map((n) => (
-                  <Shape key={n} item={l} form={{ [l]: n }} on={(child.forms[l] ?? 0) === n} label={`${l}, shape ${n + 1}`} onPick={() => choose(l, n)} />
+                  <Shape key={n} item={l} form={{ [l]: n }} on={(child.forms[l] ?? 0) === n} label={`${l}: ${cueFor(l, { [l]: n })}`} onPick={() => choose(l, n)} />
                 ))}
               </div>
             ))}
@@ -223,11 +229,28 @@ async function saveCopy(children) {
   }
   const copiedAt = Date.now();
   children.forEach((c) => updateChild(c.id, { copiedAt }));
+  return file.name;
 }
 
 export function KeepSafe({ child, onGone }) {
   const { children, unsaved } = useStore();
   const [sure, setSure] = useState(false);
+  const [made, setMade] = useState('');
+  const erase = useFreshFocus(sure);
+  // A double tap must never erase a child, so the red button comes second and wakes up after a second.
+  const [awake, setAwake] = useState(false);
+  useEffect(() => {
+    if (!sure) return;
+    const t = setTimeout(() => setAwake(true), 1000);
+    return () => {
+      clearTimeout(t);
+      setAwake(false);
+    };
+  }, [sure]);
+  const save = async (list) => {
+    const name = await saveCopy(list);
+    if (name) setMade(`Saved ${name}. Look in Downloads or Files.`);
+  };
   return (
     <>
       <section className="settings">
@@ -242,33 +265,37 @@ export function KeepSafe({ child, onGone }) {
           </p>
         )}
         <div className="row">
-          <button className="second" onClick={() => saveCopy([child])}>
+          <button className="second" onClick={() => save([child])}>
             Save a copy of {child.name}
           </button>
           {children.length > 1 && (
-            <button className="second" onClick={() => saveCopy(children)}>
+            <button className="second" onClick={() => save(children)}>
               Save a copy of everyone
             </button>
           )}
           <OpenCopy className="second" />
         </div>
+        <p role="status">{made}</p>
         <p>On a shared or guest Chromebook, writing is erased when you sign out. Save a copy to Google Drive first.</p>
       </section>
       <section className="settings">
-        <h2>Erase</h2>
+        <h2 ref={erase} tabIndex={-1}>
+          Erase
+        </h2>
         {sure ? (
-          <div className="row">
+          <div className="row" role="alertdialog" aria-label={`Erase ${child.name}’s writing for good?`}>
+            <button className="quiet" autoFocus onClick={() => setSure(false)}>
+              Keep it
+            </button>
             <button
               className="danger"
+              disabled={!awake}
               onClick={() => {
                 onGone();
                 removeChild(child.id);
               }}
             >
               Erase {child.name}’s writing for good
-            </button>
-            <button className="quiet" onClick={() => setSure(false)}>
-              Keep it
             </button>
           </div>
         ) : (
@@ -288,7 +315,7 @@ export function About() {
         <h2>How Lexi teaches</h2>
         <p>
           Watch a letter with numbered starts, trace it, copy it, then cover it and write it from memory. In a{' '}
-          <a href="https://www.washington.edu/news/1998/01/30/in-spite-of-computers-handwriting-instruction-is-important-because-of-carry-over-to-composition/">study of 144 struggling first-graders</a>, numbered arrows plus writing from memory worked best. Letters that begin with the same movement are taught together. b waits until d is well known.
+          <a href="https://www.washington.edu/news/1998/01/30/in-spite-of-computers-handwriting-instruction-is-important-because-of-carry-over-to-composition/">study of 144 struggling first-graders</a>, numbered arrows plus writing from memory worked best. Letters that begin with the same movement are taught together. b comes well after d, and waits while d keeps going wrong.
         </p>
         <p>A letter counts as steady after it is written from memory on three different days. There are no scores, coins, streaks or timers, on purpose.</p>
       </section>
@@ -305,7 +332,7 @@ export function About() {
       <section>
         <h2>What Lexi can’t do</h2>
         <p>Lexi is for practice between lessons. It can’t diagnose dyslexia or dysgraphia, and it doesn’t replace a teacher or an occupational therapist. If writing hurts, or if b and d are still a daily struggle after about age 7, talk to one.</p>
-        <p>The letter checker learned from 7,440 letters and numbers written by 60 people. It hasn’t been tested with enough children yet, so it will sometimes be wrong. If it is too strict for your child, set it to Gentle.</p>
+        <p>The letter checker learned from 7,440 letters and numbers written by 60 people. No child has tried it yet, so it will sometimes be wrong. If it is too strict for your child, set it to Gentle.</p>
       </section>
       <section>
         <h2>For schools</h2>

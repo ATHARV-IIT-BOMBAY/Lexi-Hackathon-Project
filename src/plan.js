@@ -67,13 +67,15 @@ export function planWalk(child) {
   const tricky = trickyOf(child).filter((i) => setOf(i) !== 'word' && free(i));
   const next = TEACHING_ORDER.filter((i) => ['new', 'learning'].includes(is(i)) && free(i));
 
+  // With new letters to learn, one or two words are enough. After that, words take over.
+  const many = known.length < 4 ? 0 : known.length < 20 ? 1 : next.length ? 2 : 3;
   const words = child.focus.some((f) => setOf(f) === 'word')
     ? []
     : wordsFor(child)
         .filter((w) => canSpell(child, w))
         .sort((a, b) => isTricky(entryOf(child, b)) - isTricky(entryOf(child, a)) || timesWritten(child, a) - timesWritten(child, b))
-        .slice(0, known.length >= 20 ? 2 : known.length >= 4 ? 1 : 0);
-  const size = !met.length ? 3 : words.length ? 4 : 5;
+        .slice(0, many);
+  const size = !met.length ? 3 : words.length && next.length ? 4 : 5;
   const order = child.focus.length ? [...child.focus, ...tricky.slice(0, 2)] : [...known.slice(0, 1), ...tricky.slice(0, 2)];
   // Everything known: the rest of the walk goes over the ones not seen for longest.
   return [...new Set([...order, ...next, ...known])].slice(0, Math.max(size, child.focus.length)).concat(words);
@@ -122,6 +124,9 @@ export function planHunt(child, random = Math.random) {
 const NOTES = {
   flipped: 'faces the other way',
   shape: 'hard to read',
+  compare: 'hard to read',
+  part: 'a line or dot is missing',
+  tiny: 'too small to read',
   start: 'starts at the bottom',
   direction: 'goes around the other way',
   round: 'starts with the line, not the round part',
@@ -134,7 +139,7 @@ const NOTES = {
   missing: 'a letter is missing',
   extra: 'an extra letter',
 };
-const noteOf = (t) => (t.issue === 'wrong' ? `looks like ${nameOf(t.saw)}` : t.issue === 'letter' ? `one letter looks like ${nameOf(t.saw)}` : NOTES[t.issue]);
+const noteOf = (t) => (t.issue === 'compare' && t.ok ? null : t.issue === 'wrong' ? `looks like ${nameOf(t.saw)}` : t.issue === 'letter' ? `one letter looks like ${nameOf(t.saw)}` : NOTES[t.issue]);
 
 /** What a grown-up needs to know about one item, from the writing done without tracing. */
 export function summary(entry) {
@@ -142,7 +147,10 @@ export function summary(entry) {
   const last = tries.slice(-5);
   const right = (list) => ({ right: list.filter((t) => t.ok).length, of: list.length });
   const counts = {};
-  tries.slice(-10).forEach((t) => {
+  // What went wrong comes first. Untidy but right only matters when nothing did.
+  const recent = tries.slice(-10);
+  const missed = recent.filter((t) => !t.ok && noteOf(t));
+  (missed.length ? missed : recent).forEach((t) => {
     const note = noteOf(t);
     if (note) counts[note] = (counts[note] ?? 0) + 1;
   });

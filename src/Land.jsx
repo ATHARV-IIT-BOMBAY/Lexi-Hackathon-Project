@@ -28,7 +28,7 @@ export function Bands({ x, y, w, h, line = 1, scenic = false, clouds = [[0.09, 0
       {children}
       <rect x={x} y={40} width={w} height={60.5} fill="var(--grass)" />
       <rect x={x} y={100} width={w} height={y + h - 100} fill="var(--earth)" />
-      <line className="midline" x1={x} x2={x + w} y1={40} y2={40} stroke="var(--leaf)" strokeOpacity=".7" strokeWidth={1.3 * line} strokeDasharray={`${7 * line} ${6 * line}`} />
+      <line className="midline" x1={x} x2={x + w} y1={40} y2={40} stroke="var(--leaf)" strokeOpacity=".82" strokeWidth={1.3 * line} strokeDasharray={`${7 * line} ${6 * line}`} />
       <line x1={x} x2={x + w} y1={100} y2={100} stroke="var(--leaf)" strokeWidth={2.6 * line} />
       {scenic && (
         <>
@@ -88,8 +88,8 @@ export const SnailAt = ({ at, shell, size = 0.62, lean = [0, false], hop, ...res
 );
 
 const LIFT = 34; // the pause between strokes, in units of trail
-/** The snail crawls along the strokes and leaves its trail behind. Between strokes it tucks in and pops out at the next one. */
-export function Crawl({ strokes, shell, speed = 90, width = 9, size = 0.52, onEnd, happy, finished = false }) {
+/** The snail crawls along the strokes and leaves its trail behind. Between strokes it tucks in and pops out at the next one. `wait` is in seconds. */
+export function Crawl({ strokes, shell, speed = 90, width = 9, size = 0.52, wait = 0, onEnd, happy, finished = false }) {
   const paths = usePaths(strokes);
   const total = paths.reduce((n, p) => n + p.points.length * 2 + LIFT, 0) - LIFT;
   const [at, setAt] = useState(finished ? total : 0);
@@ -101,17 +101,17 @@ export function Crawl({ strokes, shell, speed = 90, width = 9, size = 0.52, onEn
     if (finished) return;
     let raf;
     let last;
-    let pos = 0;
+    let pos = -wait * speed;
     const tick = (t) => {
       pos += last === undefined ? 0 : (Math.min(t - last, 50) / 1000) * speed;
       last = t;
-      setAt(pos);
+      if (pos > 0) setAt(pos);
       if (pos < total) raf = requestAnimationFrame(tick);
       else end.current?.();
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [total, speed, finished]);
+  }, [total, speed, wait, finished]);
 
   let left = at;
   let head = paths[0]?.points[0] ?? [0, 100];
@@ -139,7 +139,7 @@ export function Crawl({ strokes, shell, speed = 90, width = 9, size = 0.52, onEn
   );
 }
 
-/** Two slow clouds. Each page puts them where there are no words (see .cloud). */
+/** Two clouds. Each page puts them where there are no words (see .cloud). */
 export const Drift = () =>
   [0, 1].map((i) => (
     <svg key={i} className="cloud" viewBox="-48 -34 90 48" aria-hidden="true">

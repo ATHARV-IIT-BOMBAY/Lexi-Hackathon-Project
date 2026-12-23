@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bands, Crawl, SnailAt, Starts, Strokes } from '../Land.jsx';
 import { Field } from '../Field.jsx';
 import { viewFor } from '../view.js';
-import { Again, Back, Eye, Muted, Skip, Speaker, Undo } from '../Icons.jsx';
+import { Again, Back, Eye, Skip, Undo } from '../Icons.jsx';
+import Hear from '../Hear.jsx';
 import { ThingArt } from '../Thing.jsx';
 import Snail from '../Snail.jsx';
 import { useFreshFocus, useSize } from '../useSize.js';
@@ -11,13 +12,13 @@ import { usePen } from '../usePen.js';
 import { NAMES, box, cueFor, layout, nameOf, saysOf, setOf } from '../letters.js';
 import { judge, tipFor } from '../judge.js';
 import { clueFor, daysRemembered, stepsFor } from '../plan.js';
-import { SHELLS, getState, record, setSound, useStore } from '../store.js';
+import { SHELLS, getState, record, useStore } from '../store.js';
 import { canSay, chime, grow, hush, say } from '../sound.js';
 
 const STEP_NAMES = { watch: 'Watch', trace: 'Trace', copy: 'Copy', memory: 'Remember', listen: 'Listen' };
 const APART = 75; // space between the letter to copy and the place to write
 
-function Trace({ strokes, shell, onDone, onLost, ...field }) {
+function Trace({ strokes, shell, onDone, onLost, onLocked, ...field }) {
   const paths = usePaths(strokes);
   const [at, setAt] = useState({ s: 0, i: 0 });
   const [hop, setHop] = useState(0);
@@ -61,7 +62,7 @@ function Trace({ strokes, shell, onDone, onLost, ...field }) {
   const pen = usePen({
     onStart(p) {
       const { s, i } = spot.current;
-      if (s >= paths.length) return;
+      if (s >= paths.length) return onLocked();
       const [x, y] = paths[s].points[i];
       held.current = Math.hypot(p[0] - x, p[1] - y) < 34;
       finger.current = p;
@@ -85,23 +86,27 @@ function Trace({ strokes, shell, onDone, onLost, ...field }) {
   );
 }
 
+// After these tips the snail shows what it means.
+const SHOWN = ['start', 'direction', 'round', 'stick'];
 /** The place to write. `padRef` always holds the newest ink, so nothing is lost when the child stops. */
-function Write({ padRef, first, strokes, modelAt, guide, part, result, shell, width, locked, onInk, gift, letter, ...field }) {
+function Write({ padRef, first, strokes, modelAt, guide, part, result, shell, width, onReady, onLocked, onInk, gift, letter, ...field }) {
   const [ink, setInk] = useState(first);
   const show = (next) => {
     padRef.current = next;
     setInk(next);
     onInk(next.length > 0);
   };
+  const locked = Boolean(result);
   const pen = usePen({
     onStart(p) {
-      if (!locked) show([...padRef.current, [p]]);
+      if (locked) return onLocked();
+      if (guide === 'show') onReady(); // Starting to write is as good as saying "I'm ready".
+      show([...padRef.current, [p]]);
     },
     onMove(points) {
       if (!locked && padRef.current.length) show([...padRef.current.slice(0, -1), [...padRef.current.at(-1), ...points]]);
     },
     onCancel: () => !locked && show(padRef.current.slice(0, -1)),
-    onPen: () => !locked && show([]),
   });
   const b = ink.length ? box(ink) : { x0: 0, x1: width, y0: 0, y1: 100 };
   const { view } = field;
@@ -109,6 +114,7 @@ function Write({ padRef, first, strokes, modelAt, guide, part, result, shell, wi
   const room = b.x0 - view.x - 14;
   const size = Math.max(0.34, Math.min(0.85, room / 112));
   const wrong = result && !result.ok && result.issue !== 'compare';
+  const showing = wrong || (!gift && SHOWN.includes(result?.issue));
   return (
     <Field {...field} pen={pen}>
       {(guide === 'show' || guide === 'beside') && (
@@ -125,9 +131,9 @@ function Write({ padRef, first, strokes, modelAt, guide, part, result, shell, wi
           {letter && <Starts strokes={strokes} />}
         </>
       )}
-      <Strokes strokes={ink} stroke={result?.ok ? shell : 'var(--ink)'} strokeOpacity={wrong ? 0.55 : 1} strokeWidth="8" />
+      <Strokes strokes={ink} stroke={result?.ok ? shell : 'var(--ink)'} strokeOpacity={wrong ? 0.55 : showing ? 0.35 : 1} strokeWidth="8" />
       {part && <Crawl strokes={[part]} shell={shell} speed={70} />}
-      {wrong && (
+      {showing && (
         <g transform={`translate(${letter ? (b.x0 + b.x1 - width) / 2 : b.x0} 0)`}>
           <Crawl strokes={strokes} shell={shell} speed={letter ? 100 : 170} />
         </g>
@@ -139,7 +145,7 @@ function Write({ padRef, first, strokes, modelAt, guide, part, result, shell, wi
           </g>
         </g>
       )}
-      {result?.ok && <SnailAt at={[Math.min(b.x1 + 34, view.x + view.w - 24), 101]} shell={shell} happy />}
+      {result?.ok && !showing && <SnailAt at={[Math.min(b.x1 + 34, view.x + view.w - 24), 101]} shell={shell} happy />}
     </Field>
   );
 }
@@ -162,21 +168,21 @@ function Trail({ steps, step, shell }) {
     </ol>
   );
 }
-/** A stone for each part of the walk. */
+/** A stone for each part of the walk. Only the ones already passed show their letter, or the answer would stand in the corner. */
 function Stones({ items, item, shell }) {
   const at = items.indexOf(item);
   return (
     <ol className="path-stones" style={{ '--shell': shell }} aria-label={`${at + 1} of ${items.length} in this walk`}>
       {items.map((i, k) => (
         <li key={i} className={k < at ? 'past' : ''} aria-current={k === at ? 'true' : undefined}>
-          {setOf(i) === 'shape' ? '•' : i}
+          {k < at && setOf(i) !== 'shape' && i}
         </li>
       ))}
     </ol>
   );
 }
 
-const begin = (step, silent) => ({ looking: step === 'memory' || silent, silent, from: [], wrote: false, result: null, tip: null, part: null, misses: 0, helped: false, peeked: false, traced: false, lost: 0, gift: null });
+const begin = (step, silent) => ({ looking: step === 'memory' || silent, silent, from: [], wrote: false, result: null, tip: null, part: null, misses: 0, asked: 0, helped: false, peeked: false, traced: false, lost: 0, gift: null });
 const listening = { small: 'Listen, and write the letter.', capital: 'Listen, and write the big letter.', number: 'Listen, and write the number.', shape: 'Listen, and draw it.', word: 'Listen, and write the word.' };
 
 export default function Practice({ child, items, mode, onItem, onFinish, onLeave }) {
@@ -209,12 +215,15 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
 
   // --- What the snail says ---
   const intro = { small: lang === 'en' ? `${saysOf(item)}.` : `This is ${item}.`, capital: `This is a big ${item}.`, number: `This is ${item}.`, shape: `This is ${name}.`, word: `This word is ${item}.` }[set];
+  const make = set === 'shape' ? 'draw' : 'write';
   const kind = { small: 'letter', capital: 'letter', number: 'number', shape: 'line', word: 'word' }[set];
   const arrivals = lang === 'en' ? [`${saysOf(item)}. It’s in your garden now.`, `That’s ${item}. A flower grew next to your ${NAMES[item]}.`, `That’s ${item}. A butterfly came to your ${NAMES[item]}.`] : ['Something', 'A flower', 'A butterfly'].map((what) => `That’s ${item}. ${what} is in your garden now.`);
   const message = gift
     ? arrivals[gift - 1]
     : now.helped && result
-      ? `That’s ${name}. We did it together.`
+      ? result.ok
+        ? `That’s ${name}. We did it together.`
+        : `Good try. We’ll meet ${name} again another day.`
       : result?.ok && result.issue === 'compare'
         ? 'Thanks for checking.'
       : result
@@ -233,14 +242,16 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
                   ? 'Let’s do this one together. Write over the dots.'
                   : looking
                     ? `Look at ${name}. When you’re ready, hide it and write it.`
-                    : step === 'listen' && !now.silent
-                      ? listening[set]
-                      : set === 'shape'
-                        ? `Now you draw ${name}.`
-                        : `Now you write ${name}.`;
-  const dictating = step === 'listen' && !now.silent && !result && !now.tip && !now.helped && !looking;
+                    : step === 'copy'
+                      ? `Now you ${make} ${name}.`
+                      : step === 'listen' && !now.silent
+                        ? listening[set]
+                        : `Now you ${make} it.`;
+  // From memory, only the voice names the letter. Printed in the message, it could be copied from there.
+  const unseen = writing && step !== 'copy' && !result && !now.tip && !now.helped && !looking;
+  const dictating = unseen && step === 'listen' && !now.silent;
   const speak = () => {
-    const text = !dictating ? message : set === 'shape' ? `Draw ${name}.` : word ? `Write this word: ${item}.` : `Write ${name}.${clue ? ` ${saysOf(clue)}.` : ''}`;
+    const text = !unseen ? message : !dictating ? `Now you ${make} ${name}.` : set === 'shape' ? `Draw ${name}.` : word ? `Write this word: ${item}.` : `Write ${name}.${clue ? ` ${saysOf(clue)}.` : ''}`;
     if (lang === 'en') return say(text);
     // Letters and words in the child's language get that language's voice, the rest is English.
     const at = text.split(' ').findIndex((w) => w.replace(/[.,:?]+$/, '') === item);
@@ -251,6 +262,9 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
     const rest = words.slice(at + 1).join(' ');
     if (rest) say(rest, 'en', true);
   };
+  // Tells a screen reader which words are not English.
+  const inTheirLanguage = (text) => (word && lang !== 'en' ? text.split(item).flatMap((t, i) => (i ? [<span key={i} lang={lang}>{item}</span>, t] : [t])) : text);
+  const watched = step === 'watch' ? run : 0; // watching again says it again
   const latest = useRef(speak);
   useEffect(() => {
     latest.current = speak;
@@ -258,7 +272,7 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
   useEffect(() => {
     latest.current();
     return hush;
-  }, [message, dictating, n, now.lost]);
+  }, [message, dictating, n, now.lost, now.asked, watched]);
 
   // --- Moving on. A second tap by accident must not skip what the snail just said. ---
   const changed = useRef(0);
@@ -266,20 +280,24 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
     changed.current = performance.now() + (gift ? 600 : 0);
   }, [n, result, looking, gift, now.helped, now.traced]);
   const guard = (e) => {
-    if (e.target.closest?.('.actions') && performance.now() - changed.current < 600) e.stopPropagation();
+    if (e.target.closest?.('.actions, .skip') && performance.now() - changed.current < 600) e.stopPropagation();
   };
+  // Someone who writes where nothing can be written sees the button to tap give a little hop.
+  const [nudge, setNudge] = useState(0);
+  const point = () => setNudge(nudge + 1);
 
-  const go = (to) => {
-    if (plan[to]?.item !== item) onItem?.(item);
-    if (!plan[to]) return onFinish([...today.current.values()]);
+  const go = (to, skipped = false) => {
+    // What was skipped stays in the walk for later today.
+    if (plan[to]?.item !== item && !skipped) onItem?.(item);
+    if (!plan[to]) return today.current.size ? onFinish([...today.current.values()]) : onLeave();
     pad.current = [];
     setN(to);
     setNow(begin(plan[to].step, silentAt(to)));
   };
-  const nextItem = () => {
+  const nextItem = (skipped) => {
     let to = n + 1;
     while (plan[to]?.item === item) to++;
-    go(to);
+    go(to, skipped);
   };
   // If copying didn't work out, writing it from memory would only be harder.
   const next = () => (writing && (!result?.ok || now.helped) ? nextItem() : go(n + 1));
@@ -303,14 +321,17 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
     else chime();
   };
   const check = () => {
-    if (now.helped) return settle({ ok: true, issue: null });
+    // With the dots underneath anything fair is fine, but a d is still not called a b.
+    if (now.helped) return settle({ ok: judge(item, pad.current, { forms, care: 'gentle', misses: 2 }).ok, issue: null });
     const r = judge(item, pad.current, { forms, care: child.care, lefty: child.lefty, misses });
     // Nearly there: say what is missing and leave the ink, so the child can finish it.
-    if (r.issue === 'part' || r.issue === 'tiny') return patch({ tip: r, part: r.part ?? null });
-    if (r.issue === 'compare') return patch({ result: r, tip: null, part: null });
+    if (r.issue === 'part' || r.issue === 'tiny') return patch({ tip: r, part: r.part ?? null, asked: now.asked + 1 });
+    if (r.issue === 'compare') return patch({ result: r, tip: null, part: null, misses: misses + 1 });
     settle(r);
   };
   const again = (helped = false) => {
+    // Lexi couldn't read it and the child saw that it doesn't match: that was a try too.
+    if (result?.issue === 'compare' && !result.ok) record(child.id, item, step, result, pad.current);
     pad.current = [];
     setRun(run + 1);
     patch({ from: [], result: null, tip: null, part: null, wrote: false, helped, gift: null, looking: !helped && (step === 'memory' || now.silent) });
@@ -322,10 +343,13 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
   };
   const leave = () => {
     // Good writing is kept even when the child stops before saying "I wrote it". Half a letter is not held against them.
+    let done = result?.ok;
     if (writing && !result && !now.helped && pad.current.length) {
       const r = judge(item, pad.current, { forms, care: child.care, lefty: child.lefty });
       if (r.ok) settle(r);
+      done = r.ok;
     }
+    if (done && plan[n + 1]?.item !== item) onItem?.(item);
     onLeave();
   };
 
@@ -342,14 +366,14 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
   return (
     <main className="screen practice" ref={ref} onClickCapture={guard}>
       <h1 className="hidden" ref={heading} tabIndex={-1}>
-        {dictating ? 'Listen and write' : `${STEP_NAMES[step]}: ${name}`}
+        {dictating ? 'Listen and write' : inTheirLanguage(`${STEP_NAMES[step]}: ${name}`)}
       </h1>
       <header className="practice-top" ref={topRef}>
-        <button className="quiet" onClick={leave}>
+        <button className="quiet leave" onClick={leave}>
           <Back />
           Stop
         </button>
-        <button className="quiet" onClick={nextItem}>
+        <button className="quiet skip" onClick={() => nextItem(true)}>
           Skip
           <Skip />
         </button>
@@ -368,23 +392,17 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
               <Snail shell={shell} happy={result?.ok || now.traced} hiding={writing && step !== 'copy' && !looking && !result && !now.wrote && !dictating} />
             </svg>
           )}
-          <p>{message}</p>
-          <button className="quiet" onClick={speak} disabled={!sound} aria-label="Hear it">
-            <Speaker />
-            <span className="wide">Hear it</span>
-          </button>
+          <p>{inTheirLanguage(message)}</p>
+          <Hear onHear={speak} />
         </div>
-        <button className="quiet" aria-label={sound ? 'Sound on' : 'Sound off'} onClick={() => setSound(!sound)}>
-          {sound ? <Speaker /> : <Muted />}
-          <span className="wide">{sound ? 'Sound on' : 'Sound off'}</span>
-        </button>
       </header>
 
       {step === 'watch' && (
-        <Field key={n} {...field} label={`The snail writes ${name}`}>
+        <Field key={n} {...field} label={`The snail writes ${name}`} pen={{ onPointerDown: point }}>
           <Strokes strokes={strokes} stroke="#fff" strokeOpacity=".75" strokeWidth="17" />
           {letter && <Starts strokes={strokes} />}
-          <Crawl key={run} strokes={strokes} shell={shell} speed={word ? 150 : 90} />
+          {/* It waits at the start while Lexi says the name, then moves while Lexi says how. */}
+          <Crawl key={run} strokes={strokes} shell={shell} speed={word ? 130 : 62} wait={1.3} />
         </Field>
       )}
       {step === 'trace' && (
@@ -393,6 +411,7 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
           {...field}
           label={`Trace ${name} by moving the snail`}
           onLost={() => patch({ lost: now.lost + 1 })}
+          onLocked={point}
           onDone={() => {
             record(child.id, item, 'trace', { ok: true });
             chime();
@@ -414,14 +433,15 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
           part={now.part}
           result={result}
           gift={gift && { letter: item, days: gift }}
-          locked={looking || Boolean(result)}
+          onReady={() => patch({ looking: false })}
+          onLocked={point}
           onInk={(wrote) => (wrote !== now.wrote || now.part) && patch({ wrote, part: null })}
         />
       )}
 
       <Trail steps={steps} step={step} shell={shell} />
       {items.length > 1 && <Stones items={items} item={item} shell={shell} />}
-      <footer className="actions">
+      <footer key={nudge} className={nudge ? 'actions nudge' : 'actions'}>
         {step === 'watch' && (
           <>
             <button className="second" onClick={() => setRun(run + 1)}>
@@ -445,34 +465,38 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
         )}
         {writing && !looking && !result && (
           <>
-            {now.wrote || step === 'copy' || now.helped ? (
-              <button className="second" onClick={undo} disabled={!now.wrote}>
-                <Undo />
-                Undo
-              </button>
-            ) : (
-              <button className="second" onClick={() => patch({ looking: true, peeked: step === 'listen' })}>
+            {/* Every button keeps its own place, so tapping Undo twice never lands on something else. */}
+            {step !== 'copy' && !now.helped && (
+              <button className="second" disabled={now.wrote} onClick={() => patch({ looking: true, peeked: step === 'listen' })}>
                 <Eye />
                 {step === 'listen' ? 'Show me' : 'Look again'}
               </button>
             )}
+            <button className="second" onClick={undo} disabled={!now.wrote} aria-label="Undo">
+              <Undo />
+              {(step === 'copy' || now.helped) && 'Undo'}
+            </button>
             <button className="go" onClick={check} disabled={!now.wrote}>
               I wrote it
             </button>
           </>
         )}
-        {result?.issue === 'compare' && (
+        {result?.issue === 'compare' && !result.ok && (
           <>
-            <button className="second" onClick={() => again()}>
-              <Again />
-              Try again
+            <button className="second" onClick={() => again(misses > 1)}>
+              {misses > 1 ? 'Do it together' : 'Try again'}
             </button>
             <button className="go" onClick={() => settle({ ok: true, issue: 'compare' })}>
               They match
             </button>
           </>
         )}
-        {result && result.issue !== 'compare' && !result.ok && (
+        {result && !result.ok && now.helped && (
+          <button className="go" onClick={next}>
+            Next
+          </button>
+        )}
+        {result && result.issue !== 'compare' && !result.ok && !now.helped && (
           <>
             <button className="second" onClick={next}>
               Keep walking

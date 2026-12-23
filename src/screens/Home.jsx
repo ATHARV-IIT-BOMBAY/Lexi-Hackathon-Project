@@ -1,10 +1,11 @@
 import { Bands, Drift, Hills, SnailAt, Strokes } from '../Land.jsx';
 import { ThingArt } from '../Thing.jsx';
 import Snail from '../Snail.jsx';
-import { Speaker } from '../Icons.jsx';
+import { Muted } from '../Icons.jsx';
+import Hear from '../Hear.jsx';
 import { SETS, box, layout, nameOf, setOf } from '../letters.js';
 import { clueFor, daysRemembered, levelOf, planListen, standing, wordsFor } from '../plan.js';
-import { SHELLS, useStore, walkOf } from '../store.js';
+import { SHELLS, setSound, useStore, walkOf } from '../store.js';
 import { say } from '../sound.js';
 import { useFreshFocus } from '../useSize.js';
 
@@ -29,7 +30,7 @@ function Tile({ item, child, here, onPick }) {
       </span>
       <svg viewBox={`0 -26 ${w} 186`} aria-hidden="true">
         <Bands x={-1400} y={-500} w={w + 2800} h={1100} line={1.4} />
-        {level === 3 && !wide && !word && <Bloom x={w - 7} many={standing(entry) === 'steady'} />}
+        {level === 3 && !wide && !word && <Bloom x={w - 11} many={standing(entry) === 'steady'} />}
         <g transform={`translate(${shift} 0)`}>
           {level === 0 && <Strokes strokes={strokes} stroke="var(--ink)" strokeOpacity=".72" strokeWidth="4.6" strokeDasharray="0.1 9" />}
           {level > 0 && <Strokes strokes={strokes} stroke={shell} strokeWidth={[0, 3.4, 7, 9][level]} />}
@@ -46,7 +47,7 @@ function Tile({ item, child, here, onPick }) {
 }
 const Bloom = ({ x, many }) => (
   <g>
-    {(many ? [[x, 1], [x - 108, 0.8]] : [[x, 1]]).map(([at, s]) => (
+    {(many ? [[x, 1], [x - 95, 0.8]] : [[x, 1]]).map(([at, s]) => (
       <g key={at} transform={`translate(${at} 101) scale(${s * 0.8})`}>
         <path d="M0 0 V-25" stroke="var(--leaf)" strokeWidth="3.4" />
         {[0, 72, 144, 216, 288].map((a) => (
@@ -102,7 +103,7 @@ const Pebble = ({ letter, x, y, fill }) => (
 );
 
 export default function Home({ child, tab, onTab, onWalk, onPick, onGrownups, onWho, onListen, onHunt, onGarden }) {
-  const { children, unsaved } = useStore();
+  const { children, sound, unsaved } = useStore();
   const heading = useFreshFocus('home');
   const walk = walkOf(child);
   const done = !walk.left.length;
@@ -135,11 +136,7 @@ export default function Home({ child, tab, onTab, onWalk, onPick, onGrownups, on
           </h1>
           <p>
             {line}
-            {!child.example && (
-              <button className="quiet small" onClick={() => say(`Hello, ${child.name}. ${line}`)} aria-label="Hear it">
-                <Speaker />
-              </button>
-            )}
+            {!child.example && <Hear small onHear={() => say(`Hello, ${child.name}. ${line}`)} />}
           </p>
           {unsaved && <p className="note">Lexi can’t save on this tablet right now. A grown-up can save a copy.</p>}
         </div>
@@ -149,6 +146,10 @@ export default function Home({ child, tab, onTab, onWalk, onPick, onGrownups, on
               <Snail shell={shell} />
             </svg>
             {children.length > 1 ? `Not ${child.name}?` : 'Add a child'}
+          </button>
+          <button className="quiet" onClick={() => setSound(!sound)}>
+            {!sound && <Muted />}
+            {sound ? 'Sound on' : 'Sound off'}
           </button>
           <button className="quiet" onClick={onGrownups}>
             Grown-ups
@@ -179,7 +180,7 @@ export default function Home({ child, tab, onTab, onWalk, onPick, onGrownups, on
             </svg>
             <strong>Letter hunt</strong>
           </button>
-          <button className="spot" onClick={onListen} disabled={!canListen}>
+          <button className={canListen ? 'spot' : 'spot later'} onClick={canListen ? onListen : () => say('Copy three letters first. Then you can listen and write.')}>
             <svg viewBox="0 0 160 126" aria-hidden="true">
               <g transform="translate(62 118) scale(1.4)">
                 <Snail shell={shell} />

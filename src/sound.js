@@ -10,7 +10,7 @@ const langOf = (voice) => voice.lang.replace('_', '-');
 /** Only voices that live on this device. Some browsers also offer ones that send every word to a server, children's names included. */
 const voicesFor = (lang) => (synth?.getVoices() ?? []).filter((v) => v.localService && langOf(v).startsWith(lang));
 /** False when this device can't speak a language without the internet. */
-export const canSay = (lang = 'en') => Boolean(synth) && (!synth.getVoices().length || voicesFor(lang).length > 0);
+export const canSay = (lang = 'en') => Boolean(synth) && (voicesFor(lang).length > 0 || (!synth.getVoices().length && performance.now() < 5000)); // the list may still be on its way
 
 export function say(text, lang = 'en', after = false) {
   if (!getState().sound || !canSay(lang)) return;

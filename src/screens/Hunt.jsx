@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Hills, Strokes } from '../Land.jsx';
 import Snail from '../Snail.jsx';
-import { Again, Back, Muted, Speaker } from '../Icons.jsx';
+import { Again, Back } from '../Icons.jsx';
+import Hear from '../Hear.jsx';
 import { box, layout } from '../letters.js';
 import { planHunt } from '../plan.js';
-import { SHELLS, setSound, useStore } from '../store.js';
+import { SHELLS } from '../store.js';
 import { chime, hush, pop, say } from '../sound.js';
 import { useFreshFocus } from '../useSize.js';
 
@@ -29,7 +30,6 @@ function Stone({ letter, forms, className, spiral }) {
 
 /** Spot one letter among others. Wrong taps are named, never counted. */
 export default function Hunt({ child, onBack }) {
-  const { sound } = useStore();
   const [rounds, setRounds] = useState(() => planHunt(child));
   const [n, setN] = useState(0);
   const [found, setFound] = useState([]);
@@ -70,7 +70,7 @@ export default function Hunt({ child, onBack }) {
         Letter hunt, {n + 1} of {rounds.length}
       </h1>
       <header className="practice-top">
-        <button className="quiet" onClick={onBack}>
+        <button className="quiet leave" onClick={onBack}>
           <Back />
           Stop
         </button>
@@ -83,15 +83,8 @@ export default function Hunt({ child, onBack }) {
             <Stone letter={target} forms={child.forms} className="wanted" />
           )}
           <p>{message}</p>
-          <button className="quiet" onClick={() => say(message)} disabled={!sound} aria-label="Hear it">
-            <Speaker />
-            <span className="wide">Hear it</span>
-          </button>
+          <Hear onHear={() => say(message)} />
         </div>
-        <button className="quiet" aria-label={sound ? 'Sound on' : 'Sound off'} onClick={() => setSound(!sound)}>
-          {sound ? <Speaker /> : <Muted />}
-          <span className="wide">{sound ? 'Sound on' : 'Sound off'}</span>
-        </button>
       </header>
       <section className="stones" aria-label="Stones">
         {stones.map((letter, i) => {

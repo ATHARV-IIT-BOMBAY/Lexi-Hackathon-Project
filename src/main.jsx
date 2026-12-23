@@ -4,6 +4,7 @@ import '@fontsource/andika/400.css';
 import '@fontsource/andika/700.css';
 import '@fontsource-variable/grandstander/wght.css';
 import './index.css';
+import './taps.js';
 import App from './App.jsx';
 import Safety from './Safety.jsx';
 
@@ -15,16 +16,21 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 );
 
-// Lexi works without internet after the first visit. The page saves itself: this only runs once everything has loaded,
-// and it keeps all of it or none of it, so a half-finished download can never replace a working copy.
+// Lexi works without internet after the first visit. The page saves itself once everything has loaded.
+// It keeps the page and its files together or not at all: right after an update the server may already hand out
+// a newer page than the one running here, and that page without its files would open blank.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
       await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
       await document.fonts.ready;
       const loaded = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(location.origin));
+      const page = await fetch(import.meta.env.BASE_URL);
+      const needs = (await page.clone().text()).match(/assets\/[^"]+/g) ?? [];
+      if (!page.ok || !needs.length || !needs.every((file) => loaded.some((u) => u.endsWith(file)))) return;
       const cache = await caches.open('lexi-2');
-      await cache.addAll([...new Set([import.meta.env.BASE_URL, ...loaded])]);
+      await cache.addAll([...new Set(loaded)]);
+      await cache.put(import.meta.env.BASE_URL, page);
     } catch {
       // Private browsing or no storage: Lexi still works online.
     }

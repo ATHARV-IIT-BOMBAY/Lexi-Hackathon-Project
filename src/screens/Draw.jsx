@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bands, Cloud, Strokes } from '../Land.jsx';
 import { Back, Undo } from '../Icons.jsx';
-import { SHELLS, addDrawing } from '../store.js';
-import { chime } from '../sound.js';
+import { SHELLS, newId, saveDrawing } from '../store.js';
+import { box } from '../letters.js';
+import { chime, say } from '../sound.js';
 import { usePen } from '../usePen.js';
 import { useFreshFocus, useSize } from '../useSize.js';
 
@@ -15,6 +16,7 @@ export default function Draw({ child, onDone }) {
   const [colour, setColour] = useState(SHELLS[child.shell]);
   const [lines, setLines] = useState([]);
   const [note, setNote] = useState(false);
+  const [key] = useState(newId);
   const live = useRef([]);
   const show = (next) => {
     live.current = next;
@@ -27,35 +29,46 @@ export default function Draw({ child, onDone }) {
       if (last) show([...live.current.slice(0, -1), { ...last, ink: [...last.ink, ...points] }]);
     },
     onCancel: () => show(live.current.slice(0, -1)),
+    onBreak() {}, // A long line of colouring in stays, even when the tablet interrupts it.
   });
   // Going back keeps the drawing too. It can be taken away in the garden.
   const keep = () => {
     if (live.current.length) {
-      addDrawing(child.id, live.current, note);
+      saveDrawing(child.id, key, live.current, note);
       chime();
     }
     onDone();
   };
-  const H = note ? 420 : 262;
-  const W = (H * w) / h;
+  // And so does closing Lexi, or a tablet that falls asleep.
+  useEffect(() => {
+    const save = () => document.visibilityState === 'hidden' && live.current.length && saveDrawing(child.id, key, live.current, note);
+    document.addEventListener('visibilitychange', save);
+    return () => document.removeEventListener('visibilitychange', save);
+  }, [child.id, key, note]);
+  // The page grows when the tablet is turned, so nothing that was drawn is cut off.
+  const W = Math.max(((note ? 420 : 262) * w) / h, lines.length ? box(lines.map((l) => l.ink)).x1 + 12 : 0);
+  const H = (W * h) / w;
   return (
     <main className="screen" ref={ref}>
       <h1 className="hidden" ref={heading} tabIndex={-1}>
         Draw or write anything
       </h1>
       <header className="practice-top">
-        <button className="quiet" onClick={keep}>
+        <button className="quiet leave" onClick={keep}>
           <Back />
           Back
         </button>
-        <button className="quiet" aria-pressed={note} onClick={() => setNote(!note)}>
+        <button className="quiet" onClick={() => setNote(!note)}>
           {note ? 'No lines' : 'Writing lines'}
         </button>
         <fieldset className="paints">
-          <legend className="hidden">Colour</legend>
+          <legend>{Object.keys(COLOURS).find((name) => COLOURS[name] === colour)}</legend>
           {Object.entries(COLOURS).map(([name, c]) => (
             <label key={name}>
-              <input type="radio" name="paint" checked={c === colour} onChange={() => setColour(c)} aria-label={name} />
+              <input type="radio" name="paint" checked={c === colour} onChange={() => {
+                  setColour(c);
+                  say(name);
+                }} aria-label={name} />
               <span style={{ background: c }} />
             </label>
           ))}
@@ -76,8 +89,8 @@ export default function Draw({ child, onDone }) {
               <Cloud x={W * 0.24} y={-14} s={0.8} />
               <Cloud x={W * 0.8} y={6} s={0.6} />
             </g>
-            <ellipse cx={W * 0.16} cy="96" rx={W * 0.34} ry="44" fill="var(--hill)" />
-            <ellipse cx={W * 0.88} cy="98" rx={W * 0.36} ry="58" fill="var(--hill)" />
+            <ellipse cx={W * 0.16} cy={H * 0.37} rx={W * 0.34} ry={H * 0.17} fill="var(--hill)" />
+            <ellipse cx={W * 0.88} cy={H * 0.375} rx={W * 0.36} ry={H * 0.22} fill="var(--hill)" />
             <ellipse cx={W * 0.5} cy={H * 0.72} rx={W} ry={H * 0.42} fill="var(--grass)" />
           </g>
         )}

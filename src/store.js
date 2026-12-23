@@ -25,8 +25,13 @@ function cleanEntry(e) {
     .filter((t) => t && Number.isFinite(t.at) && typeof t.ok === 'boolean' && typeof t.step === 'string')
     .slice(-60);
   const kept = { first: sample(e.first), good: sample(e.good), miss: sample(e.miss) };
-  return { level: [1, 2, 3].includes(e.level) ? e.level : 0, tries, ...Object.fromEntries(Object.entries(kept).filter(([, s]) => s)) };
+  // A letter only stands in the garden with the writing that put it there.
+  const level = !tries.length || ![1, 2, 3].includes(e.level) ? 0 : e.level === 3 && !kept.good ? 2 : e.level;
+  return { level, tries, ...Object.fromEntries(Object.entries(kept).filter(([, s]) => s)) };
 }
+/** The first alphabet check is what all later ones are compared with, so it always stays. */
+const firstAndLast = (checks) => (checks.length > 4 ? [checks[0], ...checks.slice(-3)] : checks);
+
 /** @returns {object|null} a child every screen can rely on, or null when there is nothing to save */
 export function cleanChild(c) {
   try {
@@ -49,12 +54,13 @@ export function cleanChild(c) {
       drawings: list(c.drawings)
         .filter((d) => typeof d?.id === 'string' && isInk(list(d.lines).map((l) => l?.ink)))
         .slice(-MAX_DRAWINGS),
-      checks: list(c.checks)
-        .filter((k) => Number.isFinite(k?.at) && k.ink && typeof k.ink === 'object')
-        .map((k) => ({ at: k.at, right: list(k.right).filter((l) => SETS.small.includes(l)), ink: Object.fromEntries(Object.entries(k.ink).filter(([l, ink]) => SETS.small.includes(l) && isInk(ink))) }))
-        .slice(-4),
+      checks: firstAndLast(
+        list(c.checks)
+          .filter((k) => Number.isFinite(k?.at) && k.ink && typeof k.ink === 'object')
+          .map((k) => ({ at: k.at, right: list(k.right).filter((l) => SETS.small.includes(l)), ink: Object.fromEntries(Object.entries(k.ink).filter(([l, ink]) => SETS.small.includes(l) && isInk(ink))) })),
+      ),
       items: Object.fromEntries(items.map(([item, e]) => [item, cleanEntry(e)])),
-      ...(isDay(walk?.day) && list(walk.items).every(isItem) && list(walk.left).every(isItem) && { walk: { day: walk.day, items: list(walk.items), left: list(walk.left) } }),
+      ...(isDay(walk?.day) && list(walk.items).length > 0 && list(walk.items).every(isItem) && list(walk.left).every(isItem) && { walk: { day: walk.day, items: list(walk.items), left: list(walk.left) } }),
       ...(Number.isFinite(c.copiedAt) && { copiedAt: c.copiedAt }),
       ...(c.example === true && { example: true }),
     };
@@ -100,12 +106,24 @@ function set(next) {
   state = { children, activeId, sound, unsaved };
   tell();
 }
+let today = dayOf();
 /** Lexi may be open twice. Take over what the other one saved, but keep the child who is using this one. */
 function catchUp() {
+  let kept;
   try {
-    const now = localStorage.getItem(KEY);
-    if (now === lastSaved || (now === null && lastSaved === null)) return;
+    kept = localStorage.getItem(KEY);
   } catch {
+    return;
+  }
+  // Wiped by the browser while Lexi was open: what is still here goes back.
+  if (kept === null && lastSaved !== null) return set(state);
+  if (kept === lastSaved) {
+    // Left open overnight: a new day, a new walk.
+    if (dayOf() !== today) {
+      today = dayOf();
+      state = { ...state };
+      tell();
+    }
     return;
   }
   const now = load();
@@ -124,7 +142,10 @@ export const useStore = () => useSyncExternalStore(subscribe, getState);
 const join = (child) => set({ ...state, children: [...state.children, child], activeId: child.id });
 export const addChild = (child) => join(cleanChild(child));
 export const chooseChild = (id) => set({ ...state, activeId: id });
-export const setSound = (sound) => set({ ...state, sound });
+export const setSound = (sound) => {
+  set({ ...state, sound });
+  if (!sound) globalThis.speechSynthesis?.cancel();
+};
 const childOf = (id) => state.children.find((c) => c.id === id);
 export const updateChild = (id, patch) => set({ ...state, children: state.children.map((c) => (c.id === id ? { ...c, ...patch } : c)) });
 export function removeChild(id) {
@@ -146,7 +167,7 @@ function slim(ink) {
   return out.map((s) => s.map(([x, y]) => [+(x - x0).toFixed(1), +y.toFixed(1)]));
 }
 
-const LEVEL = { trace: 1, copy: 2, memory: 3, listen: 3, check: 2 };
+const LEVEL = { trace: 1, copy: 2, memory: 3, listen: 3, check: 3 };
 export function record(childId, item, step, result, ink, at = Date.now()) {
   const child = childOf(childId);
   if (!child) return;
@@ -181,20 +202,21 @@ export function walked(id, item) {
   if (walk?.left.includes(item)) updateChild(id, { walk: { ...walk, left: walk.left.filter((i) => i !== item) } });
 }
 
-/** Everything written with nothing to look at, kept with its date so two checks can be laid side by side. */
-export function saveCheck(id, answers) {
-  const at = Date.now();
-  const done = Object.entries(answers).filter(([, a]) => a.ink.length);
-  done.forEach(([item, a]) => record(id, item, 'check', a.result, a.ink, at));
-  if (!done.length) return;
-  const check = { at, right: done.filter(([, a]) => a.result.ok).map(([l]) => l), ink: Object.fromEntries(done.map(([l, a]) => [l, slim(a.ink)])) };
-  updateChild(id, { checks: [...childOf(id).checks, check].slice(-4) });
+/** One letter of an alphabet check, saved as soon as it is written. `at` is when the check began, so its letters stay together. */
+export function saveCheck(id, at, letter, result, ink) {
+  record(id, letter, 'check', result, ink);
+  const checks = childOf(id)?.checks;
+  if (!checks) return;
+  const now = checks.find((k) => k.at === at) ?? { at, right: [], ink: {} };
+  const next = { at, right: result.ok ? [...now.right, letter] : now.right, ink: { ...now.ink, [letter]: slim(ink) } };
+  updateChild(id, { checks: firstAndLast([...checks.filter((k) => k !== now), next]) });
 }
 
-export function addDrawing(id, lines, note = false) {
+/** `key` stays the same while a drawing is being made, so it is saved again and again in one place. */
+export function saveDrawing(id, key, lines, note) {
   const thin = (ink) => resample(ink, ink.length > 400 ? 8 : 4).map((p) => p.map((v) => +v.toFixed(1)));
-  const drawing = { id: newId(), ...(note && { note }), lines: lines.map(({ colour, ink }) => ({ colour, ink: thin(ink) })) };
-  updateChild(id, { drawings: [...childOf(id).drawings, drawing].slice(-MAX_DRAWINGS) });
+  const drawing = { id: key, ...(note && { note }), lines: lines.map(({ colour, ink }) => ({ colour, ink: thin(ink) })) };
+  updateChild(id, { drawings: [...childOf(id).drawings.filter((d) => d.id !== key), drawing].slice(-MAX_DRAWINGS) });
 }
 
 // --- Copies ---
@@ -242,7 +264,17 @@ export function makeExample(now = Date.now()) {
   items.b = { level: 2, tries: [yes(9, 'trace'), yes(9, 'copy'), slip(8), yes(6, 'copy'), slip(5), slip(3), slip(1)], first: { at: at(9), ink: shaky('b', 6, 3) }, good: { at: at(6), ink: shaky('b', 3, 5) }, miss: { at: at(1), ink: shaky('d', 4, 3) } };
   put('dog', 3, 12, [yes(12, 'copy'), yes(12, 'memory'), yes(6, 'listen')], 4);
   put('cat', 2, 5, [yes(5, 'copy')], 7);
-  const check = (d, right, wrong, shake) => ({ at: at(d), right: [...right], ink: Object.fromEntries([...right, ...wrong].map((l, i) => [l, l === 'b' ? shaky('d', shake, i) : shaky(l, shake, i)])) });
+  // Each letter of a check is one more try, just as when a real child does one.
+  const check = (d, right, shake) => {
+    const ink = Object.fromEntries([...right, 'b'].map((l, i) => [l, shaky(l === 'b' ? 'd' : l, shake, i)]));
+    for (const [l, k] of Object.entries(ink)) {
+      const e = items[l];
+      const now = l === 'b' ? { at: at(d), step: 'check', ok: false, issue: 'wrong', saw: 'd' } : yes(d, 'check');
+      e.tries = [...e.tries, now].sort((a, b) => a.at - b.at);
+      if (at(d) < e.first.at) e.first = { at: at(d), ink: k };
+    }
+    return { at: at(d), right: [...right], ink };
+  };
   const line = (item, colour, dx, dy, k) => layout(item).strokes.map((s) => ({ colour, ink: s.map(([x, y]) => [x * k + dx, y * k + dy]) }));
   return cleanChild({
     name: 'Sam',
@@ -250,7 +282,7 @@ export function makeExample(now = Date.now()) {
     example: true,
     items,
     days: ago.map((d) => dayOf(at(d))),
-    checks: [check(27, 'coliatx', 'bsez', 7), check(1, 'coadgqlituhnmrvwx', 'b', 2.5)],
+    checks: [check(27, 'coliat', 7), check(1, 'coadgqlituhnmr', 2.5)],
     drawings: [{ id: 'house', lines: [...line('#square', '#B5470D', 0, 0, 1), ...line('#triangle', '#C42B5E', -8, -70, 1.14), ...line('#circle', '#1F6FA8', 26, 34, 0.35)] }],
   });
 }

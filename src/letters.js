@@ -285,14 +285,12 @@ export function layout(item, forms) {
   const letters = SHAPES[item] ? [{ strokes: strokesOf(item, forms) }] : (lettersOf(item, forms) ?? []);
   let x = 0;
   const strokes = [];
-  const starts = [];
   letters.forEach((l, i) => {
     const b = box(l.strokes);
-    starts.push([x, x + b.x1 - b.x0]);
     l.strokes.forEach((s) => strokes.push(s.map(([px, py]) => [px - b.x0 + x, py])));
     x += b.x1 - b.x0 + (i < letters.length - 1 ? GAP + (l.gap ?? 0) : 0);
   });
-  return { strokes, width: x, starts };
+  return { strokes, width: x };
 }
 
 /** Evenly spaced points along a stroke, `step` units apart. */

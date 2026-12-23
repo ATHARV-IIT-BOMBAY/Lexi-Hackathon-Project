@@ -43,6 +43,33 @@ test('what a child writes is saved and is there after opening again', async () =
   assert.deepEqual(first.ink, miss.ink, 'the first try is kept, right or not');
   assert.notDeepEqual(good.ink, miss.ink);
 });
+test('settings, spelling words and drawings are there after opening again, and one child never gets another one’s', async () => {
+  const a = await open();
+  a.addChild({ name: 'Maya' });
+  a.addChild({ name: 'Leo' });
+  const [maya, leo] = a.getState().children;
+  const chosen = { care: 'gentle', lines: 'small', lefty: true, plain: true, lang: 'de', forms: { y: 1, flick: true }, words: ['Zug'] };
+  a.updateChild(maya.id, chosen);
+  a.setFocus(maya.id, ['b', 'Zug']);
+  for (const n of [1, 2]) a.saveDrawing(maya.id, 'mine', Array(n).fill({ colour: '#c42b5e', ink: ink('o')[0] }), true);
+  const [again, other] = (await open()).getState().children;
+  for (const [key, value] of Object.entries(chosen)) assert.deepEqual(again[key], value, key);
+  assert.deepEqual([again.drawings.length, again.drawings[0].lines.length, again.drawings[0].note, planWalk(again).slice(0, 2)], [1, 2, true, ['b', 'Zug']]);
+  assert.deepEqual(other, leo);
+});
+test('two open tabs keep each other’s writing', async () => {
+  const hear = [];
+  globalThis.addEventListener = (type, f) => type === 'storage' && hear.push(f);
+  const [one, two] = [await open(), await open()];
+  delete globalThis.addEventListener;
+  one.addChild({ name: 'Maya' });
+  hear[1]({ key: 'lexi.v2' }); // the browser tells the other tab
+  two.addChild({ name: 'Leo' });
+  hear[0]({ key: 'lexi.v2' });
+  one.record(one.getState().children[0].id, 'a', 'copy', right, ink('a'));
+  const { children } = (await open()).getState();
+  assert.deepEqual(children.map((c) => [c.name, Object.keys(c.items)]), [['Maya', ['a']], ['Leo', []]]);
+});
 test('a wrong try never raises the level, and only 60 tries are kept', async () => {
   const a = await open();
   a.addChild({ name: 'Leo' });
@@ -111,6 +138,7 @@ test('the example child shows every part of Lexi, and b opens where there is som
   assert.deepEqual([summary(sam.items.b).note, summary(sam.items.b).standing], ['looks like d', 'tricky']);
   assert.equal(stepsFor(sam, 'b')[0], 'copy');
   assert.ok(Object.values(sam.items).some((e) => standing(e) === 'steady'));
+  for (const k of sam.checks) for (const l of Object.keys(k.ink)) assert.ok(sam.items[l].tries.some((t) => t.at === k.at), `${l} was written in the check, so it has been practised`);
 });
 
 test('the first walk is short, later ones grow, and a grown-up can choose anything', () => {
@@ -125,7 +153,8 @@ test('words come in as soon as their letters are known', () => {
   assert.equal(planWalk(some).length, 5);
   assert.ok(['go', 'dad', 'dog'].includes(planWalk(some).at(-1)));
   const everything = child(Object.fromEntries([...SETS.small, ...SETS.capital, ...SETS.number].map((l) => [l, 3])));
-  assert.equal(planWalk(everything).filter((i) => i.length > 1).length, 2);
+  assert.equal(planWalk(everything).filter((i) => i.length > 1).length, 3, 'and when all letters are known, words take over');
+  assert.equal(planWalk(everything).length, 8);
   assert.ok(planWalk(child(Object.fromEntries(SETS.small.map((l) => [l, 3])))).some((i) => SETS.capital.includes(i)), 'then capitals');
 });
 test('what keeps going wrong comes back with full help', () => {
@@ -133,6 +162,7 @@ test('what keeps going wrong comes back with full help', () => {
   assert.ok(isTricky(c.items.B) && planWalk(c).includes('B'));
   assert.deepEqual(stepsFor(c, 'B'), ['watch', 'trace', 'copy', 'memory']);
   assert.deepEqual([stepsFor(c, 'x').length, stepsFor(c, 'c'), stepsFor(c, '#circle').length], [4, ['listen'], 4]);
+  assert.deepEqual([1, 2].map((level) => stepsFor(child({ a: level }), 'a')), [['trace', 'copy', 'memory'], ['copy', 'memory']], 'and otherwise help fades');
 });
 test('b waits while d is tricky, so they are never practised together', () => {
   const both = child({ c: 3, d: { level: 2, tries: tries(false, false) }, b: { level: 2, tries: tries(false, false) } });
@@ -140,7 +170,12 @@ test('b waits while d is tricky, so they are never practised together', () => {
   assert.ok(planWalk(both).includes('d') && !planWalk(both).includes('b'));
   assert.ok(planWalk({ ...both, focus: ['b'] }).includes('b'), 'unless a grown-up says so');
 });
+test('half wrong is tricky, less is not', () => {
+  assert.deepEqual([[true, false], [true, true, false, false], [true, true, true, false], [false]].map((oks) => isTricky({ level: 3, tries: tries(...oks) })), [true, true, false, false]);
+});
 test('steady means from memory on three different days', () => {
+  const ways = ['memory', 'listen', 'check'].map((step, i) => ({ at: Date.now() - i * DAY, step, ok: true, issue: null }));
+  assert.deepEqual([standing({ level: 3, tries: ways }), standing({ level: 3, tries: ways.slice(1) })], ['steady', 'known']);
   const on = (...days) => ({ level: 3, tries: days.map((d) => ({ at: Date.now() - d * DAY, step: 'listen', ok: true, issue: null })) });
   assert.deepEqual([standing(undefined), standing(on(0, 0, 0)), standing(on(5, 3, 0)), standing({ level: 1, tries: [{ at: 1, step: 'trace', ok: true }] })], ['new', 'known', 'steady', 'learning']);
 });
@@ -149,6 +184,10 @@ test('the report shows change, and says when letters float or are too small', ()
   assert.deepEqual([summary(c.items.a).first, summary(c.items.a).last], [{ right: 1, of: 5 }, { right: 5, of: 5 }]);
   const floats = { level: 3, tries: tries(true, true, true).map((t) => ({ ...t, issue: 'high' })) };
   assert.deepEqual([summary(floats).note, summary(floats).noteTimes], ['floats above the line', '3 of the last 3']);
+  assert.equal(summary({ level: 3, tries: floats.tries.map((t) => ({ ...t, issue: 'small' })) }).note, 'too small');
+  // A letter that came out as another one matters more than an untidy one.
+  const both = { level: 3, tries: [...floats.tries, ...tries(false, false), ...floats.tries] };
+  assert.deepEqual([summary(both).note, summary(both).noteTimes], ['looks like d', '2 of the last 8']);
 });
 test('a walk lasts the day and can be picked up again', async () => {
   const a = await open();
@@ -162,14 +201,25 @@ test('a walk lasts the day and can be picked up again', async () => {
   a.walked(id, 'a');
   assert.deepEqual(a.walkOf(a.getState().children[0]).left, []);
   assert.ok(a.beginWalk(id, true).length > 3, 'one more, if the child wants to');
+  a.updateChild(id, { walk: { day: '2020-01-01', items: ['z'], left: ['z'] } });
+  assert.ok(!a.beginWalk(id).includes('z'), 'and a new one tomorrow');
 });
-test('a check records what was known and never punishes a skipped letter', async () => {
+test('a check saves every letter at once, and what was known grows', async () => {
   const a = await open();
   a.addChild({ name: 'Maya' });
   const { id } = a.getState().children[0];
-  a.saveCheck(id, { a: { ink: ink('a'), result: right }, b: { ink: ink('d'), result: wrong }, z: { ink: [], result: wrong } });
-  const [maya] = a.getState().children;
-  assert.deepEqual([maya.checks[0].right, Object.keys(maya.checks[0].ink), levelOf(maya, 'a'), levelOf(maya, 'z'), 'z' in maya.items], [['a'], ['a', 'b'], 2, 0, false]);
+  a.saveCheck(id, 1000, 'a', right, ink('a'));
+  a.saveCheck(id, 1000, 'b', wrong, ink('d'));
+  const [maya] = (await open()).getState().children; // opened again halfway
+  assert.deepEqual([maya.checks.length, maya.checks[0].right, Object.keys(maya.checks[0].ink), levelOf(maya, 'a'), levelOf(maya, 'b')], [1, ['a'], ['a', 'b'], 3, 0]);
+});
+test('the very first check is kept, however many follow', async () => {
+  const a = await open();
+  a.addChild({ name: 'Maya' });
+  const { id } = a.getState().children[0];
+  for (let n = 1; n <= 7; n++) a.saveCheck(id, n, 'a', right, ink('a'));
+  assert.deepEqual(a.getState().children[0].checks.map((k) => k.at), [1, 5, 6, 7]);
+  assert.deepEqual((await open()).getState().children[0].checks.map((k) => k.at), [1, 5, 6, 7]);
 });
 test('hunts hold four of the letter and only use lookalikes the child has met', () => {
   for (const l of SETS.small) {
@@ -184,6 +234,7 @@ test('hunts hold four of the letter and only use lookalikes the child has met', 
 });
 test('listening waits for three letters', () => {
   assert.equal(planListen(child({ c: 2, o: 2 })), null);
+  assert.ok(planListen(child({ c: 2, o: 2, a: 2 })));
   assert.ok(planListen(child({ c: 2, o: 2, a: 2, d: 2, g: 2 })).some((i) => i.length > 1));
   assert.ok(planListen(child({ c: 2, o: 2, a: 2, d: 2, g: 2 }), false).every((i) => i.length === 1));
 });

@@ -7,7 +7,10 @@ import { print } from '../print.js';
 
 const STANDING = { steady: 'Steady', known: 'Known', learning: 'Learning', tricky: 'Tricky', new: 'Not started' };
 const MEANS = { steady: 'written from memory on 3 days or more', known: 'written from memory once or twice', learning: 'traced or copied', tricky: 'half or more of the last tries went wrong', new: 'not practised yet' };
-const and = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? ''));
+const and = (items) => {
+  const list = items.map(nameOf);
+  return list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? '');
+};
 
 function Days({ days }) {
   const last = lastDays(28);
@@ -37,8 +40,10 @@ function Alphabet({ child }) {
             const s = standing(child.items[item]);
             return (
               <li key={item} className={s}>
-                {item}
-                <span className="hidden">: {STANDING[s]}</span>
+                <span aria-hidden="true">{item}</span>
+                <span className="hidden">
+                  {nameOf(item)}: {STANDING[s]}
+                </span>
               </li>
             );
           })}
@@ -64,6 +69,7 @@ function Checks({ child, onCheck }) {
       <p className={checks.length ? 'no-print' : undefined}>
         {checks.length ? 'Do it again every few weeks. Lexi keeps the first and the latest side by side.' : 'Lexi asks for each letter with nothing to copy and no comments. It takes about five minutes, can be stopped at any time, and tells Lexi where to begin.'}
       </p>
+      {checks.length > 0 && <p>Green frame: right. Yellow frame: not yet. Only a letter: left out.</p>}
       <div className="then-now">
         {shown.map((c) => (
           <figure key={c.at}>
@@ -100,6 +106,7 @@ export default function Report({ child, onCheck }) {
   const there = tricky.filter((i) => coming.includes(i));
   const waiting = tricky.filter((i) => waitsFor(child, i));
   const elsewhere = tricky.filter((i) => !there.includes(i) && !waiting.includes(i));
+  const now = tricky.filter((i) => !waiting.includes(i));
   const first = child.days.toSorted ? child.days.toSorted()[0] : [...child.days].sort()[0];
 
   return (
@@ -108,13 +115,13 @@ export default function Report({ child, onCheck }) {
         {child.name}. Printed {fullDate()}. {first && `Practised since ${fullDate(new Date(`${first}T12:00`))}, on ${child.days.length} days.`} Writes with the {child.lefty ? 'left' : 'right'} hand. This is a practice record from a tablet, not an assessment.
       </p>
       <section className="lead">
-        <h2>{!rows.length ? 'Nothing written yet' : tricky.length ? `Work on ${and(tricky.slice(0, 3))} next` : 'No letter stands out'}</h2>
+        <h2>{!rows.length ? 'Nothing written yet' : now.length ? `Work on ${and(now.slice(0, 3))} next` : 'No letter stands out'}</h2>
         {!rows.length && <p>Do one walk with {child.name}. It takes about five minutes, and what Lexi notices will show up here.</p>}
         {rows.length > 0 && !tricky.length && <p>Three or four short walks a week are enough. Lexi brings older letters back so they stay fresh.</p>}
         {there.length > 0 && <p>Lexi has put {and(there)} in the next walk. A few on paper help too.</p>}
         {waiting.map((i) => (
           <p key={i}>
-            {i} waits until {waitsFor(child, i)} is steady. Practising both at once makes them harder to tell apart.
+            {nameOf(i)} waits until {waitsFor(child, i)} goes well. Practising both at once makes them harder to tell apart.
           </p>
         ))}
         {elsewhere.length > 0 && <p>To practise {and(elsewhere)} sooner, choose {elsewhere.length > 1 ? 'them' : 'it'} under Next walk.</p>}
@@ -184,7 +191,10 @@ export default function Report({ child, onCheck }) {
               {rows.map(({ item, entry, standing: s, first: then, last, note, noteTimes }) => (
                 <tr key={item} className={setOf(item)}>
                   <th scope="row">
-                    <span lang={setOf(item) === 'word' ? child.lang : undefined}>{item}</span>
+                    <span aria-hidden="true">{item}</span>
+                    <span className="hidden" lang={setOf(item) === 'word' ? child.lang : undefined}>
+                      {nameOf(item)}
+                    </span>
                     <small className={s}>{STANDING[s]}</small>
                   </th>
                   <td>

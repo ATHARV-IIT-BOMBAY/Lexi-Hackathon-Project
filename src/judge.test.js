@@ -65,6 +65,11 @@ test('a forgotten part is asked for, not failed as another letter', () => {
     assert.equal(judge(item, [...ink(item).slice(0, -1), r.part]).ok, true, item);
   }
 });
+test('a line across makes it a t or an f, never an l, however short it is', () => {
+  const stem = [[50, 0], [50, 100]];
+  for (const bar of [[[44, 40], [58, 40]], [[30, 38], [70, 41]]]) assert.equal(judge('l', [stem, bar]).ok, false);
+  assert.equal(judge('t', [stem, [[42, 38], [60, 38]]]).ok, true);
+});
 test('palms and stray taps are ignored, but one lone dot is not a letter', () => {
   for (const tap of [[-60, 90], [170, 130], [150, 20], [50, 160]])
     missed(letters.flatMap((item) => [[[tap], ...ink(item)], [...ink(item), [tap]]].map((s) => !judge(item, s).ok && `${item} ${tap}`)));
@@ -73,7 +78,13 @@ test('palms and stray taps are ignored, but one lone dot is not a letter', () =>
 });
 test('scribbles are never praised and never given a letter name they do not have', () => {
   const scribble = [Array.from({ length: 80 }, (_, i) => [50 + 45 * Math.sin(i * 1.7), 50 + 45 * Math.cos(i * 2.3)])];
-  for (const item of [...letters, 'cat']) assert.equal(judge(item, scribble).ok, false, item);
+  for (const item of [...letters, 'cat']) assert.deepEqual(judge(item, scribble), { ok: false, issue: item === 'cat' ? 'compare' : 'shape' }, item);
+});
+test('a gentler setting, and trying for longer, both make Lexi more forgiving', () => {
+  for (const [item, seed, drift] of [['b', 3, 15], ['d', 5, 11], ['h', 1, 15], ['n', 3, 11]]) {
+    const wild = shaky(ink(item), seed, drift);
+    assert.deepEqual([judge(item, wild).ok, judge(item, wild, { care: 'gentle' }).ok, judge(item, wild, { misses: 2 }).ok], [false, true, true], item);
+  }
 });
 test('how a letter was made gives a tip, and only blocks when a grown-up asks for care', () => {
   const back = (item) => ink(item).map((s) => [...s].reverse());
@@ -81,6 +92,8 @@ test('how a letter was made gives a tip, and only blocks when a grown-up asks fo
     ['l', back('l'), 'start'],
     ['a', back('a'), 'start'],
     ['o', back('o'), 'direction'],
+    ['n', [[[20, 100], [20, 40], ...ink('n')[0].slice(2)]], 'start'], // begins and ends on the ground
+    ['h', [[[20, 100], [20, 0], ...ink('h')[0].slice(2)]], 'start'],
     ['t', [...ink('t')].reverse(), 'stick'],
     ['d', [[[80, 0], [80, 100]], ink('c')[0].map(([x, y]) => [x, y])], 'round'],
   ]) {
@@ -105,6 +118,7 @@ test('size and place give a tip but still count', () => {
   }
 });
 test('words are read letter by letter', () => {
+  assert.deepEqual(['Zoe', 'Zoë', 'Soren', 'Søren'].map((w) => ink(w).length), [3, 5, 5, 6], 'and accents are drawn');
   for (const word of ['dog', 'fish', 'quick', 'Maya', 'Zoë', 'Søren', 'O’Neil', 'maison', 'down']) assert.equal(judge(word, shaky(ink(word), 1, 3)).ok, true, word);
   for (const [word, wrote, issue, nth, saw] of [
     ['dog', 'bog', 'letter', 0, 'b'],
@@ -123,5 +137,8 @@ test('every tip is a whole sentence', () => {
   for (const issue of ['tiny', 'flipped', 'part', 'shape', 'extra', 'compare', 'start', 'direction', 'round', 'stick', 'small', 'big', 'high', 'low', 'tail', null])
     for (const item of ['b', 'B', '4', '#circle', 'dog']) assert.match(tipFor(item, { issue }), /^[A-ZÀ-Ý].*[.?]$/, `${issue} ${item}`);
   assert.equal(tipFor('#circle', { issue: 'wrong', saw: '#square' }), 'That looks like a square. Watch how the circle goes.');
+  // And it is the right one.
+  for (const [issue, words] of Object.entries({ flipped: /facing the other way/, start: /start where the snail starts/, direction: /same way as the snail/, small: /bigger/, big: /smaller/, high: /down to the ground/, low: /on the ground/, tail: /under the ground/ })) assert.match(tipFor('b', { issue }), words);
+  assert.match(tipFor('jump', { issue: 'letter', nth: 1, saw: 'n' }), /^The second letter looks like n/);
   assert.ok(Object.keys(SHAPES).length > 60);
 });

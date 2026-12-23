@@ -43,7 +43,7 @@ function Gate({ onPass, onBack }) {
         </p>
         <div className="row">
           <button className="go">Open</button>
-          <button type="button" className="quiet" onClick={onBack}>
+          <button type="button" className="quiet leave" onClick={onBack}>
             <Back />
             Back
           </button>
@@ -53,11 +53,12 @@ function Gate({ onPass, onBack }) {
   );
 }
 
-/** Everyone on this tablet in one table, for a teacher or therapist. */
+/** Everyone on this tablet in one table, for a teacher or therapist. Closed at first: a parent who looks at one child shouldn't see the others. */
 function Everyone({ child, children }) {
   const month = lastDays(28).map(dayOf);
   return (
-    <section className="everyone no-print">
+    <details className="everyone no-print">
+      <summary>Everyone on this tablet</summary>
       <table>
         <thead>
           <tr>
@@ -90,7 +91,7 @@ function Everyone({ child, children }) {
           })}
         </tbody>
       </table>
-    </section>
+    </details>
   );
 }
 
@@ -99,11 +100,11 @@ const TABS = { report: 'Progress', walk: 'Next walk', settings: 'Settings', safe
 export default function Grownups({ child, open, onOpen, onBack, onCheck }) {
   const { children, unsaved } = useStore();
   const [tab, setTab] = useState('report');
-  const heading = useFreshFocus(`${open} ${tab}`);
+  const heading = useFreshFocus(`${open} ${tab} ${child.focus} ${child.words}`);
   if (!open) return <Gate onPass={onOpen} onBack={onBack} />;
 
   const walk = walkOf(child);
-  const coming = (walk.left.length ? walk.left : planWalk(child)).filter((i) => setOf(i) !== 'shape').slice(0, 6);
+  const coming = (walk.left.length ? walk.left : planWalk(child)).filter((i) => setOf(i) !== 'shape').slice(0, 5); // what fits on one page
   // A gentle nudge once there is something to lose.
   const since = child.copiedAt ? child.days.filter((d) => d > dayOf(child.copiedAt)).length : child.days.length;
 
@@ -114,7 +115,7 @@ export default function Grownups({ child, open, onOpen, onBack, onCheck }) {
           <h1 ref={heading} tabIndex={-1}>
             {child.name}’s writing
           </h1>
-          <button className="quiet no-print" onClick={onBack}>
+          <button className="quiet no-print leave" onClick={onBack}>
             <Back />
             Back to the letters
           </button>
