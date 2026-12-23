@@ -1,5 +1,5 @@
 // Every English sentence Lexi can say, one per line, for record.py. What isn't here is said by the tablet's own voice.
-import { NAMES, SETS, STYLES, cueFor, nameOf, saysOf, setOf } from '../../src/letters.js';
+import { NAMES, SETS, STYLES, TEACHING_ORDER, cueFor, nameOf, saysOf, setOf } from '../../src/letters.js';
 import { tipFor } from '../../src/judge.js';
 import { WORDS } from '../../src/plan.js';
 
@@ -8,6 +8,11 @@ const add = (...texts) => texts.forEach((t) => t.split(/(?<=[.?!])\s+/).forEach(
 const signs = [...SETS.small, ...SETS.capital, ...SETS.number];
 const items = [...signs, ...SETS.shape, ...WORDS.en];
 
+// What a child hears first comes first, because the app plays each line as soon as it has arrived.
+add('Hello.', 'Tap the snail to go for a walk.', 'Take the snail for a walk along the letter.', 'You got the snail home.', 'Put your finger on the snail.');
+for (const l of TEACHING_ORDER.filter((l) => SETS.small.includes(l))) {
+  add(`${saysOf(l)}.`, cueFor(l), cueFor(l, { flick: true }), `Now you write ${l}.`, tipFor(l, { issue: null }), `Write ${l}.`);
+}
 for (const item of items) {
   const name = nameOf(item);
   const set = setOf(item);

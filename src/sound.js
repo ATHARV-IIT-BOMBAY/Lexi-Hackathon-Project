@@ -13,21 +13,50 @@ const voicesFor = (lang) => (synth?.getVoices() ?? []).filter((v) => v.localServ
 const onDevice = (lang) => Boolean(synth) && (voicesFor(lang).length > 0 || (!synth.getVoices().length && performance.now() < 5000)); // the list may still be on its way
 
 // Every English sentence was recorded beforehand (see training/voice), so Lexi sounds the same on every tablet and needs no internet.
-let clips; // undefined while it loads, null when it couldn't
-export const recordings = fetch(pack)
-  .then(async (r) => {
-    if (!r.ok) throw new Error(r.status);
-    const file = await r.arrayBuffer();
-    const start = 4 + new DataView(file).getUint32(0, true);
-    const index = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, start - 4)));
-    clips = (key) => index[key] && file.slice(start + index[key][0], start + index[key][0] + index[key][1]);
-  })
-  .catch(() => (clips = null));
+let index; // {sentence: [start, length]}
+let file = new Uint8Array(1 << 20);
+let here = 0; // how many bytes have arrived
+let loading = true;
+export const recordings = (async () => {
+  try {
+    const answer = await fetch(pack);
+    if (!answer.ok) throw new Error(answer.status);
+    const reader = answer.body.getReader();
+    let start;
+    // The lines a child hears first are at the front, so each one can play as soon as it is here.
+    for (let part; !(part = await reader.read()).done; ) {
+      const end = here + part.value.length;
+      if (end > file.length) {
+        const bigger = new Uint8Array(Math.max(end, file.length * 2));
+        bigger.set(file);
+        file = bigger;
+      }
+      file.set(part.value, here);
+      here = end;
+      if (!start && here > 4) start = 4 + new DataView(file.buffer).getUint32(0, true);
+      if (!index && here >= start) {
+        index = JSON.parse(new TextDecoder().decode(file.subarray(4, start)));
+        for (const place of Object.values(index)) place[0] += start;
+      }
+    }
+  } catch {
+    index = undefined; // The tablet's own voice does it all.
+  }
+  loading = false;
+})();
 const american = /^en-(US|PH)/.test(navigator.language);
-const clipFor = (sentence) => (!american && clips(`zed ${sentence}`)) || clips(sentence);
+const placeOf = (sentence) => (!american && index[`zed ${sentence}`]) || index[sentence];
+/** The recordings of a text, false while they are still on their way, or null when it wasn't recorded. */
+function clipsFor(text) {
+  if (!index) return loading ? false : null;
+  const places = text.split(/(?<=[.?!])\s+/).map(placeOf);
+  if (places.includes(undefined)) return null;
+  if (places.some(([start, length]) => start + length > here)) return loading ? false : null;
+  return places.map(([start, length]) => file.slice(start, start + length).buffer);
+}
 
 /** False when nothing here can speak a language without the internet. */
-export const canSay = (lang = 'en') => (lang === 'en' && clips !== null) || onDevice(lang);
+export const canSay = (lang = 'en') => (lang === 'en' && Boolean(loading || index)) || onDevice(lang);
 
 let turn = 0; // a new sentence, or hush, makes the one before it stop
 let playing = [];
@@ -46,12 +75,14 @@ export function say(text, lang = 'en', after = false) {
   line = Promise.resolve(after && line).then(() => mine === turn && (lang === 'en' && !after ? perform(text, mine) : speak(text, lang)));
 }
 async function perform(text, mine) {
-  // On a slow connection the tablet's own voice helps out until they are here.
-  await Promise.race([recordings, new Promise((done) => setTimeout(done, 2500))]);
-  const found = clips ? text.split(/(?<=[.?!])\s+/).map(clipFor) : [];
-  if (mine !== turn) return;
+  // On a very slow connection the tablet's own voice helps out until they are here.
+  let found = clipsFor(text);
+  for (const late = performance.now() + 2500; found === false && performance.now() < late; found = clipsFor(text)) {
+    await new Promise((done) => setTimeout(done, 50));
+    if (mine !== turn) return;
+  }
   // A child's own name or word can't be recorded beforehand. Then the tablet's voice says all of it, not half.
-  if (!found.length || found.includes(undefined)) return speak(text, 'en');
+  if (!found) return speak(text, 'en');
   await awake;
   try {
     const sounds = await Promise.all(found.map((clip) => ctx.decodeAudioData(clip)));
