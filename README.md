@@ -8,11 +8,13 @@ Lexi is a snail. Its trail shows how each letter is made. The child traces it, c
 
 There is no account, no server, no scores, no ads. After the first visit it works without internet.
 
+**Try it:** [lexi-handwriting.vercel.app](https://lexi-handwriting.vercel.app/#sam)
+
 **What changed this week:** [PATCH_NOTES.md](PATCH_NOTES.md)
 
 ## See it in two minutes
 
-1. Open Lexi and choose **Look around with an example child**, or add `#sam` to the address to land there. Sam is made up. His b keeps coming out as d.
+1. Open [Lexi](https://lexi-handwriting.vercel.app) and choose **Look around with an example child**, or add `#sam` to the address to land there. Sam is made up. His b keeps coming out as d.
 2. Tap the **b** and write a d next to it. Tap **I wrote it**.
 3. Tap **Try again**, write a b, then write it once more from memory. Something grows.
 4. Go back, open **Grown-ups**, answer the sum, and compare Sam's first writing with his latest.
