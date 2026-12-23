@@ -402,7 +402,7 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
       </header>
 
       {step === 'watch' && (
-        <Field key={n} {...field} label={`The snail writes ${name}`} pen={{ onPointerDown: point }}>
+        <Field key={`watch ${n}`} {...field} label={`The snail writes ${name}`} pen={{ onPointerDown: point }}>
           <Strokes strokes={strokes} stroke="#fff" strokeOpacity=".75" strokeWidth="17" />
           {letter && <Starts strokes={strokes} />}
           {/* It waits at the start while Lexi says the name, then moves while Lexi says how. */}
@@ -411,7 +411,7 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
       )}
       {step === 'trace' && (
         <Trace
-          key={n}
+          key={`trace ${n}`}
           {...field}
           label={`Trace ${name} by moving the snail`}
           onLost={() => patch({ lost: now.lost + 1 })}
@@ -425,7 +425,7 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
       )}
       {writing && (
         <Write
-          key={`${n} ${run}`}
+          key={`write ${n} ${run}`}
           {...field}
           padRef={pad}
           first={now.from}
@@ -445,7 +445,7 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
 
       <Trail steps={steps} step={step} shell={shell} />
       {items.length > 1 && <Stones items={items} item={item} shell={shell} />}
-      <footer key={nudge} className={nudge ? 'actions nudge' : 'actions'}>
+      <footer key={`buttons ${nudge}`} className={nudge ? 'actions nudge' : 'actions'}>
         {step === 'watch' && (
           <>
             <button className="second" onClick={() => setRun(run + 1)}>
