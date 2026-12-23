@@ -30,7 +30,7 @@
 - **What goes wrong, in plain words.** "b looks like d, 4 of the last 6 tries", beside the child's first and latest writing. Tap any writing to watch how it was made.
 - **The alphabet from memory, then and now.** Do it again every few weeks and compare.
 - **Paper.** One page about the child to take to school or a therapist, and a writing page with today's letters.
-- **Letters like at school.** Pick the shape your school teaches for y, k, f, q, v, w, I, J, 1, 4, 7 and 9, and whether letters end with a flick.
+- **Letters like at school.** Pick the shape your school teaches for y, k, f, q, v, w, I, J, 1, 4, 7 and 9, and whether letters end with a flick. A little line up into the letter, as some schools teach, is fine too.
 - **Settings that matter:** left hand, how careful Lexi is, the size of the lines, a plain background.
 - **Several children on one tablet**, a whole class if need be, and copies you can keep or move to another one.
 - **For more people.** Larger text, zoom, high contrast, a screen reader and a black-and-white printer all work, and whatever Lexi says is also written down.

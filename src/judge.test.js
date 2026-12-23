@@ -100,6 +100,7 @@ test('how a letter was made gives a tip, and only blocks when a grown-up asks fo
     ['o', back('o'), 'direction'],
     ['n', [[[20, 100], [20, 40], ...ink('n')[0].slice(2)]], 'start'], // begins and ends on the ground
     ['h', [[[20, 100], [20, 0], ...ink('h')[0].slice(2)]], 'start'],
+    ['o', [[...ink('o')[0].slice(26), ...ink('o')[0].slice(0, 27)]], 'start'], // from the bottom
     ['t', [...ink('t')].reverse(), 'stick'],
     ['d', [[[80, 0], [80, 100]], ink('c')[0].map(([x, y]) => [x, y])], 'round'],
   ]) {
@@ -110,6 +111,16 @@ test('how a letter was made gives a tip, and only blocks when a grown-up asks fo
   assert.equal(judge('o', back('o'), { lefty: true }).issue, null);
   // Schools disagree about the order of capitals, so Lexi has no opinion.
   for (const item of 'ETHIFX') assert.deepEqual(judge(item, [...ink(item)].reverse()), { ok: true, issue: null }, item);
+});
+test('a line up from the ground before the letter, as some schools teach, is fine', () => {
+  const led = (strokes) => {
+    const [[[x, y], ...more], ...rest] = strokes;
+    return [[[x - 25, 100], [x - 8, (y + 100) / 2], [x, y], ...more], ...rest];
+  };
+  for (const item of 'acdegilmnoprstuvwy') assert.deepEqual(judge(item, led(ink(item))), { ok: true, issue: null }, item);
+  let x = 0;
+  const cone = [...'cone'].flatMap((l) => led(ink(l)).map((s) => s.map(([px, py]) => [px + x, py])).concat(((x += layout(l).width + 40), [])));
+  assert.equal(judge('cone', cone).ok, true, 'in words too');
 });
 test('size and place give a tip but still count', () => {
   for (const [item, f, issue] of [
@@ -122,6 +133,17 @@ test('size and place give a tip but still count', () => {
     assert.deepEqual(judge(item, move(ink(item), f)), { ok: true, issue }, `${item} ${issue}`);
     assert.equal(judge(item, move(ink(item), f), { care: 'careful' }).ok, false);
   }
+});
+test('one hump, bump or bar too many gets a tip, and so does a letter gone over twice pass', () => {
+  const m = ink('m')[0];
+  const wide = m.at(-1)[0] - m[12][0];
+  assert.deepEqual(judge('m', [[...m, ...m.slice(-14).map(([x, y]) => [x + wide * 0.5, y])]]), { ok: true, issue: 'many' });
+  assert.deepEqual(judge('E', [...ink('E'), [[20, 75], [70, 75]]]), { ok: true, issue: 'many' });
+  assert.match(tipFor('E', { issue: 'many' }), /it has three lines across/);
+  for (const item of ['L', 'T', 'H', 'n', 'o']) assert.equal(judge(item, [...ink(item), ink(item)[0]]).ok, true, `${item} with one line gone over again`);
+});
+test('letters and numbers that look alike are kept apart', () => {
+  for (const [asked, wrote] of ['5S', 'S5', '2Z', 'Z2', '6G', '8B'].map((s) => [...s])) assert.deepEqual([judge(asked, ink(wrote)).ok, judge(asked, ink(wrote)).saw], [false, wrote], `${wrote} for ${asked}`);
 });
 test('words are read letter by letter', () => {
   assert.deepEqual(['Zoe', 'Zoë', 'Soren', 'Søren'].map((w) => ink(w).length), [3, 5, 5, 6], 'and accents are drawn');
@@ -138,6 +160,18 @@ test('words are read letter by letter', () => {
   }
   for (const [word, wrote] of [['cat', 'milk'], ['cat', 'act'], ['sun', 'nus'], ['hat', 'bat'], ['pig', 'qig'], ['cat', 'C'], ['fish', 'frog']]) assert.equal(judge(word, ink(wrote)).ok, false, `${wrote} for ${word}`);
   assert.equal(tipFor('dog', judge('dog', ink('bog'))), 'The first letter looks like b. Watch how dog goes.');
+  // One letter back to front in a word that is otherwise fine.
+  for (const [word, nth] of [['cat', 0], ['bed', 1], ['dog', 2], ['fish', 2], ['sun', 0]]) {
+    let x = 0;
+    const strokes = [...word].flatMap((l, i) => {
+      const w = layout(l).width;
+      const at = x;
+      x += w + 26;
+      return move(ink(l), (px, py) => [at + (i === nth ? w - px : px), py]);
+    });
+    assert.deepEqual([judge(word, strokes).issue, judge(word, strokes).nth], ['turned', nth], word);
+  }
+  assert.match(tipFor('cat', { issue: 'turned', nth: 0 }), /^The first letter is facing the other way/);
 });
 test('long and accented names are read before anyone notices', () => {
   for (const [name, wrote] of [['Jürgen', 'Jüngre'], ['Christopher', 'Christohper']]) {
@@ -148,7 +182,7 @@ test('long and accented names are read before anyone notices', () => {
   }
 });
 test('every tip is a whole sentence', () => {
-  for (const issue of ['tiny', 'flipped', 'part', 'shape', 'extra', 'compare', 'start', 'direction', 'round', 'stick', 'small', 'big', 'high', 'low', 'tail', null])
+  for (const issue of ['tiny', 'flipped', 'part', 'shape', 'extra', 'turned', 'compare', 'start', 'direction', 'round', 'stick', 'small', 'big', 'high', 'low', 'tail', null])
     for (const item of ['b', 'B', '4', '#circle', 'dog']) assert.match(tipFor(item, { issue }), /^[A-ZÀ-Ý].*[.?]$/, `${issue} ${item}`);
   assert.equal(tipFor('#circle', { issue: 'wrong', saw: '#square' }), 'That looks like a square. Watch how the circle goes.');
   // And it is the right one.

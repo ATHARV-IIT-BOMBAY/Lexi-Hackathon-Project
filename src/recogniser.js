@@ -70,11 +70,18 @@ export function steady(stroke, size) {
 /**
  * Ink as a fixed list of numbers: how much line runs in each direction in each part of the letter.
  * Size, place, stroke order and stroke direction make no difference to it.
+ * once: a line gone over again counts once, and a small stroke that touches a line is part of it, not a dot.
  */
-export function features(strokes) {
+export function features(strokes, once) {
   const out = new Float32Array(FEATURES);
   const split = splitDots(strokes);
   const size = extent(split.lines.flat());
+  const near = size * 0.055;
+  if (once) {
+    const touching = split.dots.filter((d) => split.lines.some((l) => l.some((p) => d.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < near))));
+    split.lines.push(...touching);
+    split.dots = split.dots.filter((d) => !touching.includes(d));
+  }
   const lines = split.lines.filter((s) => s.length > 1 && length(s) > 0).map((s) => steady(s, size));
   const total = lines.reduce((n, s) => n + length(s), 0);
   if (!total) return out;
@@ -93,12 +100,20 @@ export function features(strokes) {
       let a = Math.atan2(dy, dx) / Math.PI;
       if (a < 0) a += 1;
       for (let k = 0; k < n; k++) {
-        const p = [ax + (dx * (k + 0.5)) / n, ay + (dy * (k + 0.5)) / n, d / n / total, a];
-        pieces.push(p);
-        cx += p[0] * p[2];
-        cy += p[1] * p[2];
+        pieces.push([ax + (dx * (k + 0.5)) / n, ay + (dy * (k + 0.5)) / n, d / n / total, a]);
       }
     }
+  if (once && pieces.length < 1500) {
+    // One pass puts about 2 x near of line within reach of each piece. More than that has been gone over again.
+    const passes = pieces.map(([x, y, , a]) => pieces.reduce((n, q) => n + (Math.abs(q[0] - x) < near && Math.hypot(q[0] - x, q[1] - y) < near && Math.abs(Math.cos((a - q[3]) * Math.PI)) > 0.85 ? q[2] : 0), 0) * (total / (2 * near)));
+    pieces.forEach((p, i) => (p[2] /= Math.max(1, passes[i])));
+    const sum = pieces.reduce((n, p) => n + p[2], 0);
+    for (const p of pieces) p[2] /= sum;
+  }
+  for (const p of pieces) {
+    cx += p[0] * p[2];
+    cy += p[1] * p[2];
+  }
   let xx = 0;
   let yy = 0;
   let xy = 0;
@@ -167,8 +182,8 @@ const pass = ({ bias, weight }, x) =>
   });
 
 /** How well some ink fits every item: above 0 is more yes than no, and below about -1 is a clear no. */
-export function look(strokes) {
+export function look(strokes, once) {
   net ??= unpack(packed);
-  const scores = pass(net[1], pass(net[0], features(strokes)).map((v) => (v > 0 ? v : 0)));
+  const scores = pass(net[1], pass(net[0], features(strokes, once)).map((v) => (v > 0 ? v : 0)));
   return (item) => scores[INDEX[item]];
 }

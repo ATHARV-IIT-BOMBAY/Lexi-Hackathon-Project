@@ -1,10 +1,13 @@
 // Looks at how a child wrote something and says the one most useful thing about it.
-import { SETS, SHAPES, box, layout, lettersOf, nameOf, resample, setOf, strokesOf } from './letters.js';
+import { SETS, box, layout, lettersOf, nameOf, resample, setOf, strokesOf } from './letters.js';
 import { extent, likeness, look, splitDots, steady } from './recogniser.js';
 
 // How sure the recogniser must be before a letter counts. A grown-up can make Lexi gentler or more careful.
 const SURE = { gentle: -2.4, usual: -1, careful: 0 };
 const NAMED = 1; // only say "that looks like d" when it really does
+// Letters and numbers taken for each other. Many people write a 5 a little like an S, so the other one must fit much better.
+const MUCH = 3;
+const ALSO = { 5: 'S', S: '5', 2: 'Z', Z: '2', 6: 'G', G: '6', 8: 'B', B: '8', z: '2' };
 
 // Letters that look different big and small, so writing the other one is worth pointing out.
 const TWO_LOOKS = 'abdefghnqrt';
@@ -27,22 +30,22 @@ function bars(strokes) {
   });
 }
 /** The recogniser's view, except that something with a line across it is never an l. `top` is how high the ink reaches. */
-function see(strokes) {
-  const score = look(strokes);
+function see(strokes, once) {
+  const score = look(strokes, once);
   const sight = strokes.length > 1 && bars(strokes).length ? (item) => (item === 'l' ? -9 : score(item)) : (item) => score(item);
   sight.top = box(strokes).y0;
   return sight;
 }
 // Only the height of the stick tells these apart, and the lines on the page show how high that is.
 const TALLER = { a: 'd', n: 'h' };
-/** Is it a fair try at this item, and if not, what does it look like? */
-function weigh(score, item, sure) {
+/** Is it a fair try at this item, and if not, what does it look like? `lead` is how far another letter may be ahead. */
+function weigh(score, item, sure, lead = 3) {
   const tall = score.top > 22 && TALLER[item];
   const mine = tall ? Math.max(score(item), score(tall)) : score(item);
   let best = -Infinity;
   let saw = null;
   for (const o of rivals[item]) if (o !== tall && score(o) > best) [best, saw] = [score(o), o];
-  const ok = mine >= sure && best - mine < 3;
+  const ok = mine >= sure && best - mine < lead;
   return { ok, mine, best, saw: !ok && best >= NAMED ? saw : null };
 }
 
@@ -54,7 +57,7 @@ const mirror = (strokes) => strokes.map((s) => s.map(([x, y]) => [-x, y]));
 export const fits = (score, item) => weigh(score, item, SURE.usual).ok;
 
 /** Leaves out palm marks and stray taps. A dot stays only when there is a line right underneath it, as on an i. */
-function clean(strokes) {
+function clean(strokes, item) {
   const biggest = Math.max(...strokes.map(extent));
   const lines = strokes.filter((s) => extent(s) >= biggest * 0.2);
   if (lines.length === strokes.length) return strokes;
@@ -63,7 +66,7 @@ function clean(strokes) {
   return strokes.filter((s) => {
     if (lines.includes(s) || across.includes(s)) return true;
     const [x, y] = s[0];
-    const near = Math.max(12, biggest * 0.25);
+    const near = Math.max('ij'.includes(item) ? 28 : 12, biggest * 0.25);
     return boxes.some((b) => y < b.y0 + 6 && b.y0 - y < biggest * 0.9 && x > b.x0 - near && x < b.x1 + near);
   });
 }
@@ -73,9 +76,10 @@ function missingPart(item, ink, forms, sure) {
   const want = strokesOf(item, forms);
   if (want.length <= ink.length) return null;
   const a = box(ink);
+  const whole = likeness(ink, want);
   for (let k = want.length - 1; k >= 0; k--) {
     const rest = want.filter((_, i) => i !== k);
-    if (likeness(ink, rest) < 0.8) continue;
+    if (likeness(ink, rest) < Math.max(0.8, whole)) continue;
     const b = box(rest);
     const scale = Math.max(a.x1 - a.x0, a.y1 - a.y0) / Math.max(b.x1 - b.x0, b.y1 - b.y0, 1);
     const part = want[k].map(([x, y]) => [(a.x0 + a.x1) / 2 + (x - (b.x0 + b.x1) / 2) * scale, (a.y0 + a.y1) / 2 + (y - (b.y0 + b.y1) / 2) * scale]);
@@ -107,8 +111,8 @@ const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 function upwards(lines, want) {
   const b = box(lines);
   const w = box(want);
-  // Written in other pieces than taught: all that can be said is where it began.
-  if (lines.length !== want.length) return inside(lines[0][0], b)[1] - inside(want[0][0], w)[1] > 0.45;
+  // One stroke, or other pieces than taught: what counts is where it began.
+  if (lines.length === 1 || lines.length !== want.length) return inside(lines[0][0], b)[1] - inside(want[0][0], w)[1] > 0.45;
   return lines.some((s) => {
     const [from, to] = [inside(s[0], b), inside(s.at(-1), b)];
     let near = { gap: Infinity };
@@ -122,9 +126,32 @@ function upwards(lines, want) {
   });
 }
 
+/** Some schools begin every letter with a line that slants up from the ground. Gives back the letter without it. */
+function withoutLeadIn(item, ink) {
+  const { lines } = splitDots(ink);
+  const [first] = lines;
+  const b = box(lines);
+  const tall = b.y1 - b.y0;
+  const [x0, y0] = first[0];
+  if (y0 < b.y0 + tall * 0.6) return ink;
+  let top = 0;
+  for (let i = 1; i < first.length && first[i][1] < first[top][1] + tall * 0.25; i++) if (first[i][1] < first[top][1]) top = i;
+  // It ends as high up as it can while the rest is still the whole letter.
+  for (let k = 8; k > 0; k--) {
+    const cut = Math.round((top * k) / 8);
+    const [x, y] = first[cut];
+    // Straight up is not a way in. That is the letter's own stick, made from the ground.
+    if (y0 - y < tall * 0.3 || x - x0 < tall * 0.12 || first.length - cut < 2) continue;
+    const rest = ink.map((s) => (s === first ? first.slice(cut) : s));
+    if (weigh(see(rest), item, 0).ok) return rest;
+  }
+  return ink;
+}
+
 /** How it was made: from the top, the right way around, main part first. Null when that was fine. */
-function making(item, ink, forms, lefty) {
+function making(item, wholeInk, forms, lefty) {
   if (setOf(item) === 'shape') return null;
+  const ink = withoutLeadIn(item, wholeInk);
   const { lines } = splitDots(ink);
   const b = box(lines);
   const first = steady(lines[0], Math.max(b.x1 - b.x0, b.y1 - b.y0));
@@ -143,20 +170,65 @@ function making(item, ink, forms, lefty) {
   return null;
 }
 
+// Children lose count of these. Counted where the line turns back or ends: at the bottom (1) or on the right (0).
+const COUNTED = { m: [1, 3], w: [1, 2], E: [0, 3], F: [0, 2], B: [0, 2], 3: [0, 2] };
+function tooMany(item, ink) {
+  if (!COUNTED[item]) return false;
+  const [axis, most] = COUNTED[item];
+  const b = box(ink);
+  const [far, wide] = axis ? [b.y1 - b.y0, b.x1 - b.x0] : [b.x1 - b.x0, b.y1 - b.y0];
+  const from = axis ? b.y0 : b.x0;
+  const tips = [];
+  for (const s of ink) {
+    let [low, tip, up] = [s[0], s[0], true];
+    // A tip is on the far side, and the line went there mostly straight: the foot of a leaning F is not a bar.
+    // An upstroke that leads into an m or w is not one of its legs.
+    const add = () => !(axis && tip === s[0]) && tip[axis] - from > far * 0.5 && (tip === s[0] || tip[axis] - low[axis] > Math.abs(tip[1 - axis] - low[1 - axis])) && tips.push(tip[1 - axis]);
+    for (const p of s) {
+      if (up && p[axis] > tip[axis]) tip = p;
+      else if (up && tip[axis] - p[axis] > far * 0.3) {
+        add();
+        [up, low] = [false, p];
+      } else if (!up && p[axis] < low[axis]) low = p;
+      else if (!up && p[axis] - low[axis] > far * 0.3) [up, tip] = [true, p];
+    }
+    if (up && tip[axis] - low[axis] > far * 0.3) add();
+  }
+  tips.sort((x, y) => x - y);
+  return tips.filter((v, i) => !i || v - tips[i - 1] > wide * 0.15).length > most;
+}
+
+/** A word stands where most of its letters stand, however long their tails are. */
+function placeWord(item, ink, forms, care) {
+  const [a, b] = [ink, layout(item, forms).strokes].map((strokes) => {
+    const boxes = strokes.map((s) => box([s]));
+    const tall = Math.max(...boxes.map((s) => s.y1 - s.y0));
+    const letters = boxes.filter((s) => s.y1 - s.y0 > tall * 0.35); // without dots, accents and lines across
+    const feet = letters.map((s) => s.y1).sort((p, q) => p - q);
+    const ground = feet[Math.floor((feet.length - 1) / 3)];
+    return { ground, size: ground - Math.min(...letters.map((s) => s.y0)) };
+  });
+  const careful = care === 'careful';
+  if (a.size < b.size * 0.6) return 'small';
+  if (a.size > b.size * (careful ? 1.35 : 1.5)) return 'big';
+  const foot = a.ground - b.ground;
+  return Math.abs(foot) <= (careful ? 15 : 24) ? null : foot < 0 ? 'high' : 'low';
+}
+
 /** Size, and where it stands on the lines. Null when that was fine. */
 function place(item, ink, forms, care) {
   if (setOf(item) === 'shape') return null;
+  if (setOf(item) === 'word') return placeWord(item, ink, forms, care);
   const { lines } = splitDots(ink);
   const a = box(lines);
-  const word = setOf(item) === 'word';
-  const b = box(splitDots(layout(item, forms).strokes).lines);
+  const b = box(splitDots(strokesOf(item, forms)).lines);
   const h = (a.y1 - a.y0) / (b.y1 - b.y0);
   const slack = care === 'careful' ? 15 : 24;
   if (h < (b.y1 - b.y0 > 80 ? 0.63 : 0.6)) return 'small';
   const tailed = 'fz'.includes(item) && a.y1 > 112; // some schools give these a tail
   if (h > (care === 'careful' ? 1.35 : 1.5) && !tailed) return 'big';
   if (tailed) return null;
-  if (!word && b.y1 > 110) {
+  if (b.y1 > 110) {
     const top = a.y0 - b.y0;
     return top > slack ? 'low' : top < -slack || a.y1 < 116 ? 'tail' : null;
   }
@@ -164,41 +236,52 @@ function place(item, ink, forms, care) {
   return Math.abs(foot) <= slack ? null : foot < 0 ? 'high' : 'low';
 }
 
-const NEVER_BLOCK = { gentle: [], usual: [], careful: ['start', 'direction', 'round', 'stick', 'small', 'big', 'high', 'low', 'tail'] };
+const NEVER_BLOCK = { gentle: [], usual: [], careful: ['start', 'direction', 'round', 'stick', 'small', 'big', 'high', 'low', 'tail', 'many'] };
 
 /**
  * @returns {{ok: boolean, issue: string|null, saw?: string, nth?: number, part?: number[][]}}
- * Not there yet: tiny | wrong (saw) | flipped | part (part) | shape, and for words letter (nth, saw) | missing (nth) | extra | compare.
- * Right, but worth a tip: start | direction | round | stick | small | big | high | low | tail.
+ * Not there yet: tiny | wrong (saw) | flipped | part (part) | shape, and for words letter (nth, saw) | turned (nth) | missing (nth) | extra | compare.
+ * Right, but worth a tip: many | start | direction | round | stick | small | big | high | low | tail.
  */
 export function judge(item, rawInk, options) {
   const result = judgeInk(item, rawInk, options);
+  // Gone over twice, or touched up? Look again with every line counted once. This time it must be a clear yes.
+  if (!result.ok && result.issue !== 'tiny' && setOf(item) !== 'word') {
+    const seen = judgeInk(item, rawInk, options, true);
+    if (seen.ok) return seen;
+  }
   if (result.issue !== 'shape' && result.issue !== 'compare') return result;
-  // Unclear, with a dot above it? The dot may be a stray tap.
   const ink = rawInk.filter((s) => s.length);
+  if (setOf(item) === 'small') {
+    const bare = withoutLeadIn(item, ink);
+    if (bare !== ink) return judgeInk(item, bare, options);
+  }
+  // Unclear, with a dot above it? The dot may be a stray tap.
   const biggest = Math.max(...ink.map(extent));
   const across = bars(ink);
   const lines = ink.filter((s) => extent(s) >= biggest * 0.2 || across.includes(s));
   return lines.length < ink.length ? judgeInk(item, lines, options) : result;
 }
-function judgeInk(item, rawInk, { forms = {}, care = 'usual', lefty = false, misses = 0 } = {}) {
+function judgeInk(item, rawInk, { forms = {}, care = 'usual', lefty = false, misses = 0 } = {}, again = false) {
   const strokes = rawInk.filter((s) => s.length);
   if (!strokes.length || Math.max(...strokes.map(extent)) < 12) return { ok: false, issue: 'tiny' };
-  const ink = clean(strokes);
+  const ink = clean(strokes, item);
   // The longer a child has been trying, the more benefit of the doubt.
-  const sure = SURE[care] - Math.min(misses, 2) * 0.5;
+  const sure = again ? 0 : SURE[care] - Math.min(misses, 2) * 0.5;
   const fine = () => {
-    const issue = (care !== 'gentle' && ((setOf(item) !== 'word' && making(item, ink, forms, lefty)) || place(item, ink, forms, care))) || null;
+    const issue = (care !== 'gentle' && ((tooMany(item, ink) && 'many') || (setOf(item) !== 'word' && making(item, ink, forms, lefty)) || place(item, ink, forms, care))) || null;
     return { ok: !NEVER_BLOCK[care].includes(issue), issue };
   };
   if (setOf(item) === 'word') return judgeWord(item, ink, sure) ?? fine();
 
-  const score = see(ink);
-  const seen = weigh(score, item, sure);
+  const score = see(ink, again);
+  const seen = weigh(score, item, sure, again ? 0 : 3);
+  const twin = [...(ALSO[item] ?? '')].find((o) => score(o) > seen.mine + MUCH && score(o) >= NAMED);
+  if (twin && (seen.ok || !seen.saw)) return { ok: false, issue: 'wrong', saw: twin };
   // A wobbly i can look like a j. On the lines there is no doubt: a j goes under the ground.
   if (item === 'j' && seen.ok && score('i') > seen.mine - 4 && box(ink).y1 < 112) return { ok: false, issue: 'wrong', saw: 'i' };
   const dotless = 'ij'.includes(item) && !ink.some((s) => box([s]).y1 < box([ink.reduce((a, c) => (extent(c) > extent(a) ? c : a))]).y0 + 6);
-  if (seen.ok && !dotless) return fine();
+  if (seen.ok && !dotless && !'KD5'.includes(item)) return fine();
   const part = missingPart(item, ink, forms, sure);
   if (part) return { ok: false, issue: 'part', part };
   if (seen.ok) return fine();
@@ -223,14 +306,14 @@ function judgeWord(word, ink, sure) {
     if (!looks.has(key)) looks.set(key, see(strokes.slice(i, i + n)));
     return looks.get(key);
   };
-  const known = new Map(); // and each guess is worked out once, or a name like Jürgen takes seconds
+  const known = new Map(); // and so is each letter against each run
   const fits = (l, i, n) => {
-    if (!l.letter) return { ok: true, mine: l.any ? -1 : 0 }; // drawn, but nothing to compare it with
-    const key = `${l.letter} ${l.marks} ${i} ${n}`;
-    if (!known.has(key)) known.set(key, guess(l, i, n));
+    const key = `${l.any ? l.any.length + l.any[0] : l.letter} ${l.marks} ${i} ${n} ${l.turned}`;
+    if (!known.has(key)) known.set(key, compare(l, i, n));
     return known.get(key);
   };
-  const guess = (l, i, n) => {
+  const compare = (l, i, n) => {
+    if (!l.letter && !l.any) return { ok: true, mine: 0 }; // drawn, but nothing to compare it with
     // Strokes with clear space between them belong to two letters.
     const parts = strokes.slice(i, i + n).filter((s) => extent(s) > 8).map((s) => box([s])).sort((p, q) => p.x0 - q.x0);
     const tall = Math.max(...parts.map((b) => b.y1)) - Math.min(...parts.map((b) => b.y0));
@@ -239,52 +322,78 @@ function judgeWord(word, ink, sure) {
       if (reach > -Infinity && b.x0 - reach > Math.max(9, tall * 0.16)) return { ok: false, mine: -6, best: -9, saw: null };
       reach = Math.max(reach, b.x1);
     }
-    let best = weigh(at(i, n), l.letter, sure);
+    if (l.any) {
+      const saw = l.any.reduce((a, b) => (at(i, n)(b) > at(i, n)(a) ? b : a));
+      return { ok: true, mine: at(i, n)(saw), saw };
+    }
+    const sight = (group) => see(l.turned ? mirror(group) : group);
+    let best = weigh(l.turned ? sight(strokes.slice(i, i + n)) : at(i, n), l.letter, sure);
+    if (!best.ok && !best.saw && !l.turned && setOf(l.letter) === 'small') {
+      const group = strokes.slice(i, i + n);
+      const bare = withoutLeadIn(l.letter, group);
+      if (bare !== group) best = weigh(see(bare), l.letter, sure);
+    }
     // Accents may be there or not. The letter underneath is what counts, so look again with one or two strokes left out.
     // Two of them are always small, like the dots on ü, which saves trying every pair of lines in a scribble.
-    let groups = [strokes.slice(i, i + n)];
-    const small = Math.max(...groups[0].map(extent)) / 2;
+    let groups = [{ g: strokes.slice(i, i + n), from: 0 }];
+    const small = Math.max(...groups[0].g.map(extent)) / 2;
     for (let k = 1; k <= l.marks && k < n && !best.ok; k++) {
-      groups = groups.flatMap((g) => g.flatMap((s, drop) => (l.marks > 1 && extent(s) > small ? [] : [g.filter((_, m) => m !== drop)])));
-      for (const g of groups) {
-        const bare = weigh(see(g), l.letter, sure);
+      groups = groups.flatMap(({ g, from }) => g.flatMap((s, drop) => (drop < from || (l.marks > 1 && extent(s) > small) ? [] : [{ g: g.filter((_, m) => m !== drop), from: drop }])));
+      for (const { g } of groups) {
+        const bare = weigh(sight(g), l.letter, sure);
         if (bare.mine > best.mine) best = bare;
       }
     }
     return best;
   };
+  /** The best way to share the strokes out among these letters, and how far that is from perfect. */
   const read = (letters) => {
-    let rows = [{ sum: 0, got: [] }];
+    let rows = [{ off: 0, got: [] }];
     for (const l of letters) {
       const next = [];
       rows.forEach((row, i) => {
         if (!row) return;
         for (let n = l.optional ? 0 : 1; n <= Math.min(5 + (l.marks ?? 0), strokes.length - i); n++) {
           const fit = n ? fits(l, i, n) : { ok: true, mine: -0.5 };
-          const sum = row.sum + Math.max(-8, Math.min(3, fit.mine)) - (fit.ok ? 0 : 3);
-          if (!next[i + n] || sum > next[i + n].sum) next[i + n] = { sum, got: [...row.got, fit] };
+          const off = row.off + 3 - Math.max(-8, Math.min(3, fit.mine)) + (fit.ok ? 0 : 3);
+          if (!next[i + n] || off < next[i + n].off) next[i + n] = { off, got: [...row.got, fit] };
         }
       });
       rows = next;
     }
-    return rows[strokes.length]?.got ?? null;
+    return rows[strokes.length] ?? null;
   };
-  const right = (letters) => read(letters)?.every((g) => g.ok) ?? false;
+  const right = (r) => r?.got.every((g) => g.ok) ?? false;
 
-  const got = read(want);
-  if (got?.every((g) => g.ok)) return null;
-  // Name a mistake only when the word reads cleanly with that mistake in it. Otherwise the child compares.
-  if (got) {
-    const wrong = got.flatMap((g, i) => (g.ok ? [] : [i]));
-    const swapped = want.map((l, i) => (wrong.includes(i) && got[i].saw ? { letter: got[i].saw, strokes: SHAPES[got[i].saw], marks: 0 } : l));
-    if (wrong.every((i) => got[i].saw) && right(swapped)) return { ok: false, issue: 'letter', nth: wrong[0], saw: got[wrong[0]].saw };
+  const first = read(want);
+  if (right(first)) return null;
+  // One mistake that explains everything: a wrong letter, one back to front, one left out or one too many. The best fit wins.
+  let found = null;
+  const consider = (letters, issue, nth) => {
+    const r = read(letters);
+    const saw = r?.got[nth]?.saw;
+    if (!right(r) || (issue !== 'missing' && r.got[nth].mine < 0) || (issue === 'letter' && saw === want[nth].letter)) return;
+    if (!found || r.off < found.off) found = { off: r.off, result: { ok: false, issue, ...(issue !== 'extra' && { nth }), ...(issue === 'letter' && { saw }) } };
+  };
+  want.forEach((l, i) => {
+    if (!l.letter) return;
+    if (ONE_WAY.has(l.letter)) consider(want.map((o, j) => (j === i ? { ...o, turned: true } : o)), 'turned', i);
+    consider([...want.slice(0, i), { any: [l.letter, ...rivals[l.letter]], marks: 0 }, ...want.slice(i + 1)], 'letter', i);
+    if (want.length > 1) consider(want.filter((_, j) => j !== i), 'missing', i);
+  });
+  for (let i = 0; i <= want.length; i++) consider([...want.slice(0, i), { any: SETS.small, marks: 0 }, ...want.slice(i)], 'extra', i);
+  if (found) return found.result;
+  // More than one letter wrong: name the first, but only when the word reads cleanly with those letters in it.
+  if (first) {
+    const wrong = first.got.flatMap((g, i) => (g.ok ? [] : [i]));
+    const swapped = want.map((l, i) => (wrong.includes(i) && first.got[i].saw ? { letter: first.got[i].saw, marks: 0 } : l));
+    if (wrong.every((i) => first.got[i].saw) && right(read(swapped))) return { ok: false, issue: 'letter', nth: wrong[0], saw: first.got[wrong[0]].saw };
   }
-  for (let i = 0; i < want.length; i++) if (want[i].letter && want.length > 1 && right(want.filter((_, j) => j !== i))) return { ok: false, issue: 'missing', nth: i };
-  for (let i = 0; i <= want.length; i++) if (right([...want.slice(0, i), { any: true, marks: 0 }, ...want.slice(i)])) return { ok: false, issue: 'extra' };
   return { ok: false, issue: 'compare' };
 }
 
-const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
+const MANY = { m: 'two hills', w: 'two points at the bottom', E: 'three lines across', F: 'two lines across', B: 'two bumps', 3: 'two bumps' };
+const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth'];
 const PRAISE = [(n) => `That’s ${n}.`, (n) => `Yes, that’s ${n}.`, (n) => `You wrote ${n}.`];
 
 /** The one thing the snail says. `turn` only varies the wording. */
@@ -293,6 +402,7 @@ export function tipFor(item, { issue, saw, nth }, { forms = {}, turn = 0 } = {})
   const again = `Watch how ${name.replace(/^a /, 'the ')} goes`;
   const word = setOf(item) === 'word';
   const yes = word ? `That says ${item}.` : `That’s ${name}.`;
+  const place = () => NTH[(lettersOf(item) ?? []).slice(0, nth).filter((l) => !l.optional).length]; // an apostrophe is not a letter
   switch (issue) {
     case 'tiny':
       return 'Write it a bit bigger, so I can see it.';
@@ -305,13 +415,17 @@ export function tipFor(item, { issue, saw, nth }, { forms = {}, turn = 0 } = {})
     case 'shape':
       return `Let’s look again. ${again}, then try.`;
     case 'letter':
-      return `The ${NTH[nth] ?? 'next'} letter looks like ${nameOf(saw)}. Watch how ${item} goes.`;
+      return `The ${place()} letter looks like ${nameOf(saw)}. Watch how ${item} goes.`;
+    case 'turned':
+      return `The ${place()} letter is facing the other way. Watch how ${item} goes.`;
     case 'missing':
       return `A letter is missing: ${lettersOf(item, forms)[nth].letter}. Watch how ${item} goes.`;
     case 'extra':
       return `There is an extra letter. Watch how ${item} goes.`;
     case 'compare':
       return `Look at yours and look at ${item}. Do they match?`;
+    case 'many':
+      return `${yes} Next time, count: it has ${MANY[item]}.`;
     case 'start':
       return `${yes} Next time, start where the snail starts.`;
     case 'direction':

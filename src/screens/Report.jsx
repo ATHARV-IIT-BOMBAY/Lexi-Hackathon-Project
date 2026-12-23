@@ -34,8 +34,8 @@ function Alphabet({ child }) {
   return (
     <section className="alphabet">
       <h2>Every letter and number</h2>
-      {['small', 'capital', 'number'].map((set) => (
-        <ul key={set}>
+      {Object.entries({ small: 'Small letters', capital: 'Capitals', number: 'Numbers' }).map(([set, name]) => (
+        <ul key={set} aria-label={name}>
           {SETS[set].map((item) => {
             const s = standing(child.items[item]);
             return (

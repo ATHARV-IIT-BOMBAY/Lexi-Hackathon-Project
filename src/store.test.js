@@ -66,6 +66,12 @@ test('a class of 14 fits on one tablet for a school year', async () => {
   const size = JSON.stringify(a.getState().children[0]).length;
   assert.ok(size * 14 < 4e6, `one child takes ${size} characters`); // browsers keep about 5.2 million
 });
+test('names from anywhere are saved with plain letters only, and come back whole', async () => {
+  const a = await open();
+  for (const name of ['Łukasz', 'Zoë', 'O’Neil', 'Эмма 🐌']) a.addChild({ name });
+  assert.match(kept['lexi.v2'], /^[\x20-\x7e]+$/);
+  assert.deepEqual((await open()).getState().children.map((c) => c.name), ['Łukasz', 'Zoë', 'O’Neil', 'Эмма 🐌']);
+});
 test('five minutes of colouring in still fits', async () => {
   const a = await open();
   a.addChild({ name: 'Maya' });

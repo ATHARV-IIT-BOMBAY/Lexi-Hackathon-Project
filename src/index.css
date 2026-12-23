@@ -19,6 +19,7 @@
   word-spacing: 0.08em;
   -webkit-text-size-adjust: 100%;
 }
+html { overscroll-behavior: none; }
 * { box-sizing: border-box; }
 body, h1, h2, p, ol, ul, fieldset, figure, legend { margin: 0; padding: 0; border: 0; }
 h1, h2 { font-family: var(--display); font-weight: 700; line-height: 1.12; letter-spacing: 0; text-wrap: balance; }
@@ -450,7 +451,9 @@ td small, th small { display: block; font-size: 1rem; font-weight: 400; }
   .garden-ground .plot:nth-child(n) { transform: none; }
   .word .tile { height: 132px; flex-basis: calc(var(--w) * 132px); }
   .word .tile svg { width: calc(var(--w) * 132px); }
-  .garden-top { grid-template-columns: auto 1fr auto; }
+  .garden-top { grid-template-columns: auto 1fr auto; gap: 0.5rem; }
+  .garden-top h1 { min-width: 0; font-size: 1.5rem; }
+  .garden-top button { padding-inline: 0.9rem; }
   .small, .capital { --cols: 4; }
   .small .tile:last-child, .capital .tile:last-child { grid-column: 2 / -1; }
   .shells label { height: 60px; }
@@ -459,7 +462,7 @@ td small, th small { display: block; font-size: 1rem; font-weight: 400; }
   .go { padding-inline: 1.2rem; font-size: 1.35rem; }
 }
 /* Not much height, or everything enlarged: let the first page scroll instead of piling up */
-@media (max-height: 38.75em) {
+@media (max-height: 38.75em), (max-width: 22em) {
   .welcome { overflow: auto; display: flex; flex-direction: column; }
   .welcome .field { position: fixed; }
   .welcome .welcome-top, .welcome .welcome-form { position: relative; inset: auto; }
@@ -467,7 +470,10 @@ td small, th small { display: block; font-size: 1rem; font-weight: 400; }
   .welcome .welcome-form { margin-top: auto; padding-top: 24px; background: linear-gradient(transparent, var(--earth) 24px); }
 }
 @media (max-width: 56.19em) and (orientation: landscape) {
-  .trail, .path-stones { display: none; }
+  .trail, .path-stones, .wide, .count { display: none; }
+  /* The words stay for a screen reader; the pictures leave room for the letter. */
+  .practice-top > .quiet:has(.icon) { font-size: 0; gap: 0; padding-inline: 0.8rem; }
+  .practice-top > .quiet .icon { font-size: 1.25rem; }
   .actions { bottom: 12px; }
   .actions button { min-height: 60px; }
   .bubble { min-height: 60px; }

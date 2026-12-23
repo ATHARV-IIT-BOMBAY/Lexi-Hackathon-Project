@@ -138,7 +138,9 @@ const NOTES = {
   high: 'floats above the line',
   low: 'sinks below the line',
   tail: 'tail stays above the ground',
+  many: 'one hump, bump or line too many',
   missing: 'a letter is missing',
+  turned: 'one letter faces the other way',
   extra: 'an extra letter',
 };
 const noteOf = (t) => (t.issue === 'wrong' ? `looks like ${nameOf(t.saw)}` : t.issue === 'letter' ? `one letter looks like ${nameOf(t.saw)}` : NOTES[t.issue]);

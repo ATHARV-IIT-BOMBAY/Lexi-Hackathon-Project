@@ -12,6 +12,9 @@ import { addExample, getState } from './store.js';
 // A link that ends in #sam opens straight at the example child, for someone who only wants a look.
 if (location.hash === '#sam' && !getState().children.length) addExample();
 
+// Asks the browser to keep the writing when the tablet runs out of space. Only once there is something to keep.
+if (getState().children.length) navigator.storage?.persist?.().catch(() => {});
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <Safety>

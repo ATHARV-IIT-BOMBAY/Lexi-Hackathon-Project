@@ -87,7 +87,7 @@ function Trace({ strokes, shell, onDone, onLost, onLocked, ...field }) {
 }
 
 // After these tips the snail shows what it means.
-const SHOWN = ['start', 'direction', 'round', 'stick'];
+const SHOWN = ['start', 'direction', 'round', 'stick', 'many'];
 /** The place to write. `padRef` always holds the newest ink, so nothing is lost when the child stops. */
 function Write({ padRef, first, strokes, modelAt, guide, part, result, shell, width, onReady, onLocked, onInk, gift, letter, ...field }) {
   const [ink, setInk] = useState(first);
@@ -339,7 +339,7 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
   const undo = () => {
     pad.current = pad.current.slice(0, -1);
     setRun(run + 1); // draws the page again from what is left
-    patch({ from: pad.current, wrote: pad.current.length > 0, part: null });
+    patch({ from: pad.current, wrote: pad.current.length > 0, part: null, ...(!pad.current.length && { tip: null }) });
   };
   const leave = () => {
     // Good writing is kept even when the child stops before saying "I wrote it". Half a letter is not held against them.
@@ -349,7 +349,7 @@ export default function Practice({ child, items, mode, onItem, onFinish, onLeave
       if (r.ok) settle(r);
       done = r.ok;
     }
-    if (done && plan[n + 1]?.item !== item) onItem?.(item);
+    if (done && (now.helped || plan[n + 1]?.item !== item)) onItem?.(item);
     onLeave();
   };
 

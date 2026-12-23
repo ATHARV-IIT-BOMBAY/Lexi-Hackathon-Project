@@ -90,6 +90,11 @@ function load() {
     return { children: [], activeId: null, sound: true };
   }
 }
+/** Safari halves the space it gives a page as soon as one letter like Ł is in it, so those are written as \u0141. */
+function plain(json) {
+  const text = json.replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+  return text === json ? json : new TextDecoder().decode(new TextEncoder().encode(text)); // a fresh string, or Safari still counts double
+}
 let state = load();
 const listeners = new Set();
 const tell = () => listeners.forEach((l) => l());
@@ -97,7 +102,7 @@ function set(next) {
   const { children, activeId, sound } = next;
   let unsaved = false;
   try {
-    const text = JSON.stringify({ children, activeId, sound });
+    const text = plain(JSON.stringify({ children, activeId, sound }));
     localStorage.setItem(KEY, text);
     lastSaved = text;
   } catch {

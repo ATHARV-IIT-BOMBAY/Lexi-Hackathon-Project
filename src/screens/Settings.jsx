@@ -187,7 +187,7 @@ export function Settings({ child }) {
       </section>
       <section className="settings">
         <h2>Letters like at school</h2>
-        <p>Schools teach some letters differently. Tap the ones that match. The snail will teach those, and Lexi accepts the others too.</p>
+        <p>Schools teach some letters differently. Tap the ones that match. The snail will teach those, and Lexi accepts the others too. A line up from the ground before a letter is also fine.</p>
         <div className="styles">
           {Object.keys(STYLES)
             .sort((a, b) => SETS.small.includes(b) - SETS.small.includes(a))
