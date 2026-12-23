@@ -57,6 +57,24 @@ test('settings, spelling words and drawings are there after opening again, and o
   assert.deepEqual([again.drawings.length, again.drawings[0].lines.length, again.drawings[0].note, planWalk(again).slice(0, 2)], [1, 2, true, ['b', 'Zug']]);
   assert.deepEqual(other, leo);
 });
+test('a class of 14 fits on one tablet for a school year', async () => {
+  const a = await open();
+  a.addChild({ name: 'Maya' });
+  const { id } = a.getState().children[0];
+  for (const item of [...SETS.small, ...SETS.capital, ...SETS.number, 'dog', 'cat', 'frog', 'jump', 'elephant']) for (let i = 0; i < 40; i++) a.record(id, item, 'listen', i % 4 ? right : wrong, ink(item), Date.now() - (40 - i) * DAY);
+  for (let n = 0; n < 4; n++) for (const l of SETS.small) a.saveCheck(id, n, l, right, ink(l));
+  const size = JSON.stringify(a.getState().children[0]).length;
+  assert.ok(size * 14 < 4e6, `one child takes ${size} characters`); // browsers keep about 5.2 million
+});
+test('five minutes of colouring in still fits', async () => {
+  const a = await open();
+  a.addChild({ name: 'Maya' });
+  const zigzag = Array.from({ length: 30000 }, (_, i) => [(i * 7) % 300, i % 200]);
+  a.saveDrawing(a.getState().children[0].id, 'big', [{ colour: '#c42b5e', ink: zigzag }]);
+  assert.ok(JSON.stringify(a.getState().children[0].drawings).length < 12000);
+  a.saveDrawing(a.getState().children[0].id, 'rain', Array.from({ length: 2000 }, (_, i) => ({ colour: '#1f6fa8', ink: [[i % 300, i % 200]] })));
+  assert.equal(a.getState().children[0].drawings[1].lines.length, 2000, 'and so do two thousand drops of rain');
+});
 test('two open tabs keep each other’s writing', async () => {
   const hear = [];
   globalThis.addEventListener = (type, f) => type === 'storage' && hear.push(f);
@@ -70,14 +88,16 @@ test('two open tabs keep each other’s writing', async () => {
   const { children } = (await open()).getState();
   assert.deepEqual(children.map((c) => [c.name, Object.keys(c.items)]), [['Maya', ['a']], ['Leo', []]]);
 });
-test('a wrong try never raises the level, and only 60 tries are kept', async () => {
+test('a wrong try never raises the level, and only the first and the latest tries are kept', async () => {
   const a = await open();
   a.addChild({ name: 'Leo' });
   const { id } = a.getState().children[0];
-  for (let i = 0; i < 70; i++) a.record(id, 'b', 'memory', wrong, ink('d'));
-  assert.deepEqual([a.getState().children[0].items.b.level, a.getState().children[0].items.b.tries.length], [0, 60]);
+  for (let i = 1; i <= 70; i++) a.record(id, 'b', 'memory', wrong, ink('d'), i);
+  const { b } = a.getState().children[0].items;
+  assert.deepEqual([b.level, b.tries.length, b.tries[4].at, b.tries[5].at, b.tries.at(-1).at], [0, 30, 5, 46, 70]);
   a.record(id, 'cat', 'memory', { ok: true, issue: 'compare' }, ink('cat'));
-  assert.equal(a.getState().children[0].items.cat.level, 2, '"they match" is not the same as Lexi reading it');
+  const { cat } = a.getState().children[0].items;
+  assert.deepEqual([cat.level, standing(cat), summary(cat).last.right, summary(cat).note], [2, 'learning', 0, 'hard for Lexi to read'], '"they match" is not the same as Lexi reading it');
 });
 test('a full tablet is noticed, not hidden', async () => {
   const a = await open();
@@ -208,8 +228,10 @@ test('a check saves every letter at once, and what was known grows', async () =>
   const a = await open();
   a.addChild({ name: 'Maya' });
   const { id } = a.getState().children[0];
+  a.beginWalk(id);
   a.saveCheck(id, 1000, 'a', right, ink('a'));
   a.saveCheck(id, 1000, 'b', wrong, ink('d'));
+  assert.equal(a.getState().children[0].walk, undefined, 'and the next walk is planned again');
   const [maya] = (await open()).getState().children; // opened again halfway
   assert.deepEqual([maya.checks.length, maya.checks[0].right, Object.keys(maya.checks[0].ink), levelOf(maya, 'a'), levelOf(maya, 'b')], [1, ['a'], ['a', 'b'], 3, 0]);
 });

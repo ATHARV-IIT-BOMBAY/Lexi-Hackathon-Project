@@ -163,7 +163,7 @@ const CUES = {
   z: 'Across, slide back, across.',
   A: 'Slide down, slide down the other side, then across.',
   B: 'Tall line down. Back to the top, one bump, then another bump.',
-  C: 'Start near the top and curve all the way around.',
+  C: 'Start near the top and curve back around.',
   D: 'Tall line down. Back to the top, then one big curve.',
   E: 'Tall line down, then across at the top, the middle and the bottom.',
   F: 'Tall line down, then across at the top and the middle.',
@@ -206,7 +206,10 @@ const CUES = {
   '#square': 'Down, across, up, and back.',
   '#triangle': 'Slide down, go across, and back to the top.',
 };
-export const cueFor = (item, forms = {}) => (forms[item] && STYLES[item]?.[forms[item] - 1]?.cue) || CUES[item] || 'Write each letter, one after the other.';
+export function cueFor(item, forms = {}) {
+  const cue = (forms[item] && STYLES[item]?.[forms[item] - 1]?.cue) || CUES[item] || 'Write each letter, one after the other.';
+  return forms.flick && item.length === 1 && FLICKED.includes(item) ? `${cue} Finish with a little flick.` : cue;
+}
 
 // Letters and marks that turn up in names and spelling words. Lexi draws them, but only checks the letter underneath.
 const WHOLE = {
@@ -221,7 +224,7 @@ const WHOLE = {
   Þ: [[[20, 0], [20, 100]], [[20, 24], ...arc(48, 48, 28, 24, -90, 90), [20, 72]]],
 };
 const CROSSED = { __proto__: null, ø: ['o', [[80, 34], [20, 106]]], Ø: ['O', [[90, -6], [10, 106]]], ł: ['l', [[34, 60], [66, 42]]], Ł: ['L', [[6, 62], [44, 38]]], đ: ['d', [[60, 20], [98, 20]]], Đ: ['D', [[2, 50], [44, 50]]], Ð: ['D', [[2, 50], [44, 50]]] };
-// Drawn around the middle of the letter, just above it (or below, for the last two).
+// Drawn around the middle of the letter, just above it (or below, for the last three).
 const MARKS = {
   __proto__: null,
   '\u0300': [[[-10, -26], [6, -10]]],
@@ -235,10 +238,11 @@ const MARKS = {
   '\u030a': [arc(0, -19, 9, 9, -90, -450)],
   '\u030b': [[[-2, -26], [-12, -10]], [[14, -26], [4, -10]]],
   '\u030c': [[[-14, -26], [0, -10], [14, -26]]],
+  '\u0326': [[[3, 106], [-3, 122]]], // Romanian s and t
   '\u0327': [[[0, 102], [2, 110], ...arc(-2, 118, 9, 8, -60, 120)]],
   '\u0328': [arc(10, 110, 10, 11, -100, -290)],
 };
-const EXTRA = { __proto__: null, '-': [[[0, 64], [26, 64]]], "'": [[[0, 2], [-5, 20]]], '’': [[[0, 2], [-5, 20]]] };
+const EXTRA = { __proto__: null, '.': [[[0, 96], [0, 100]]], '-': [[[0, 64], [26, 64]]], "'": [[[0, 2], [-5, 20]]], '’': [[[0, 2], [-5, 20]]] };
 
 /**
  * A word as a list of letters: which letter it is, its strokes, and how many of those strokes are marks on top.
@@ -267,7 +271,7 @@ export function lettersOf(text, forms = {}) {
     const [letter, ...marks] = ch === 'ı' ? ['i'] : ch.normalize('NFD');
     if (letter.startsWith('#') || !SHAPES[letter] || marks.some((m) => !MARKS[m])) return null;
     const base = strokesOf(letter, forms);
-    const above = marks.some((m) => m < '\u0327');
+    const above = marks.some((m) => m < '\u0326');
     // An accent takes the place of the dot on an i or j.
     const body = (above || ch === 'ı') && 'ij'.includes(letter) ? base.slice(0, 1) : base;
     const b = box(body);

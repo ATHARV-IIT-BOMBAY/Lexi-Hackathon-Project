@@ -8,18 +8,18 @@
 
 ## Fixed
 
-- **A d is no longer praised as a b.** Asked for b and given a d, the old Lexi said 96 out of 100, 15 coins, "Perfect execution! Your b is flawless." Now it says "That looks like d. Watch how b goes", and the snail writes a b over it.
-- **The same goes for every other mix-up.** We wrote every small letter, neatly, in place of every other one: 650 swaps. The old scoring gave coins for 122 of them. The new Lexi accepts none.
+- **A d is no longer praised as a b.** We wrote a d right over the b it asked for. The old Lexi gave it 96 out of 100 and 15 coins: "Perfect execution! Your b is flawless." Given the very same d, it now says "That looks like d. Watch how b goes", and the snail writes a b over it.
+- **The same goes for every other mix-up.** We wrote every small letter, neatly, in place of every other one: 650 swaps, in each version's own style of letters. The old scoring gave coins for 122 of them. The new Lexi accepts none. (`node training/old-and-new.mjs` counts it again.)
 - **You can get in.** The old login had no way to sign up. Only a demo and ten made-up users worked. Now you type a first name and start.
-- **You stay in.** Reloading the page used to put you back at the start. Now everything is where you left it, and a walk can be finished later the same day.
+- **You stay in.** Reloading the page used to put you back at the start. Now your letters are kept, and a walk can be finished later the same day.
 - **You can see the letter.** The toolbar used to cover the bottom of it on a tablet.
-- **You can hit the buttons.** 17 of the 24 buttons on the old writing screen were smaller than a child's fingertip. Now none are.
+- **You can hit the buttons.** About three in four buttons on the old writing screen were smaller than a child's fingertip. Now none are, and they work even with a thumb resting on the glass.
 
 ## New for children
 
 - **Today's walk.** Three letters on the first day, a few more later on, about five minutes. Lexi starts with something the child knows, then brings back what keeps going wrong.
 - **Watch, trace, copy, remember.** Four steps for a new letter, fewer as it gets surer. After two misses, Lexi puts dots under the pen and you do it together.
-- **A garden.** Write a letter from memory and something grows. Remember it on another day and it gets a flower, then a butterfly. Tap it to see your first one next to your latest one.
+- **A garden.** Write a letter from memory and something grows. Remember it on another day and it gets a flower, then a butterfly. Tap it to see your first one next to your latest one. Already know the alphabet? Show Lexi once, and everything you know grows that same minute.
 - **Listen and write.** Hear a letter or a word, and write it with nothing to copy.
 - **Letter hunt.** Find every b among the d, p and q.
 - **Words, checked letter by letter.** Write "bog" for "dog" and Lexi says which letter to look at.
@@ -32,12 +32,13 @@
 - **Paper.** One page about the child to take to school or a therapist, and a writing page with today's letters.
 - **Letters like at school.** Pick the shape your school teaches for y, k, f, q, v, w, I, J, 1, 4, 7 and 9, and whether letters end with a flick.
 - **Settings that matter:** left hand, how careful Lexi is, the size of the lines, a plain background.
-- **Several children on one tablet**, and copies you can keep or move to another one.
+- **Several children on one tablet**, a whole class if need be, and copies you can keep or move to another one.
+- **For more people.** Larger text, zoom, high contrast, a screen reader and a black-and-white printer all work, and whatever Lexi says is also written down.
 - **No internet needed** after the first visit.
 
 ## Changed
 
-- **Made for tablets.** Finger or stylus, on its side or upright. A resting palm no longer writes.
+- **Made for tablets.** Finger or stylus, on its side or upright. A resting palm no longer writes. The tablet's own Back button goes back a page.
 - **One small tip instead of a score.** And only one at a time.
 - **A new look.** Tall letters reach the sky, small ones sit in the grass, and tails go underground, so the picture itself shows where a letter belongs.
 - **Voices.** Lexi now speaks only with voices that live on the tablet. Some browsers offer voices that send every word to a server, children's names included.
@@ -46,7 +47,7 @@
 
 - **Scores, coins, the shop and streaks.** They paid children for wrong letters, and a low number is a poor thing to show a child who already finds this hard.
 - **"AI-powered", "13 clinical metrics" and the dyslexia font.** They weren't true. The score was a fixed formula behind a pause made to look like thinking, and the font could not be switched on.
-- **Made-up progress.** The demo's charts were random numbers that always went up. The example child, Sam, is labelled as made up on every page.
+- **Made-up progress.** The demo's charts were random numbers that always went up. The example child, Sam, is introduced as made up, and every page for grown-ups says so.
 - **Logins and passwords.** Nothing leaves the tablet, so nobody needs one.
 
 ## Not finished

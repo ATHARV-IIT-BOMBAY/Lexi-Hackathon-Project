@@ -12,7 +12,7 @@ There is no account, no server, no scores, no ads. After the first visit it work
 
 ## See it in two minutes
 
-1. Open Lexi and choose **Look around with an example child**. Sam is made up. His b keeps coming out as d.
+1. Open Lexi and choose **Look around with an example child**, or add `#sam` to the address to land there. Sam is made up. His b keeps coming out as d.
 2. Tap the **b** and write a d next to it. Tap **I wrote it**.
 3. Tap **Try again**, write a b, then write it once more from memory. Something grows.
 4. Go back, open **Grown-ups**, answer the sum, and compare Sam's first writing with his latest.
@@ -31,11 +31,11 @@ Best on a tablet. A mouse works too.
 ## For parents, teachers and therapists
 
 - What goes wrong with each letter in plain words, beside the child's first and latest writing, with dates. Tap any writing to watch how it was made.
-- The alphabet from memory, then and now.
 - One page to print and share, or a writing page for paper.
 - Choose the next letters and add this week's spelling words.
 - Match the school's letter shapes, the size of the lines, the hand the child uses, and how careful Lexi should be.
-- Several children on one tablet. Save a copy, open it on another tablet, or erase a child.
+- The alphabet from memory, then and now: what a child knows today, beside the first time.
+- Several children on one tablet, up to a class of 14. Save a copy, open it on another tablet, or erase a child.
 
 Word lists come in English, Spanish, French, German and Italian. Instructions are in English.
 
@@ -73,13 +73,13 @@ React and Vite. Every letter and picture is drawn as SVG from a list of strokes.
 | File | What it does |
 | --- | --- |
 | `src/letters.js` | the strokes of every letter, in the order they are taught, with other schools' shapes |
-| `src/recogniser.js` | a small neural network that says which letters a piece of writing could be, in under a millisecond, on the device |
+| `src/recogniser.js` | a small neural network that says which letters a piece of writing could be, in under a millisecond on a laptop, without sending anything |
 | `src/judge.js` | turns that into one of three answers: yes, yes with a tip, or not yet and why |
 | `src/plan.js` | chooses today's walk, how much help to give, and what to tell a grown-up |
 | `src/store.js` | everything Lexi remembers, checked every time it is read |
 | `src/screens/` | one file for each screen |
 
-How the letter checker was trained and tested, and what that doesn't show: [training/README.md](training/README.md).
+How the letter checker was trained and tested, and what that doesn't show: [training/README.md](training/README.md). `node training/old-and-new.mjs` counts how many wrong letters the old Lexi paid coins for and how many the new one accepts.
 
 ## Thanks
 

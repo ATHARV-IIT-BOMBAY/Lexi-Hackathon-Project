@@ -1,6 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+// The picture shown with a shared link needs a full address. Vercel says which one; elsewhere set VITE_SITE.
+const { VERCEL_PROJECT_PRODUCTION_URL: site } = process.env;
+process.env.VITE_SITE ??= site ? `https://${site}` : '.';
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],

@@ -255,7 +255,7 @@ export function KeepSafe({ child, onGone }) {
     <>
       <section className="settings">
         <h2>Keep the writing safe</h2>
-        {unsaved && <p className="note">Lexi can’t save on this tablet right now. It may be full, or saving may be turned off. Save a copy before you close Lexi.</p>}
+        {unsaved && <p className="note">Lexi can’t save on this tablet right now. It may be full, or saving may be turned off. Save a copy before you close Lexi. To make room, erase a child whose copy you have, or take drawings out of the gardens.</p>}
         <p>
           Names and writing are kept in this browser on this tablet, and nowhere else. {child.copiedAt ? `Last copy saved: ${ago(child.copiedAt)}.` : 'No copy has been saved yet.'}
         </p>

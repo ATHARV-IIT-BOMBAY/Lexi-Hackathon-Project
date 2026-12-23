@@ -26,17 +26,22 @@ function bars(strokes) {
     return b.x1 - b.x0 > Math.max(tall * 0.1, 1.6 * (b.y1 - b.y0)) && b.x0 < main.x1 && b.x1 > main.x0 && y > main.y0 + tall * 0.12 && y < main.y0 + tall * 0.8;
   });
 }
-/** The recogniser's view, except that something with a line across it is never an l. */
+/** The recogniser's view, except that something with a line across it is never an l. `top` is how high the ink reaches. */
 function see(strokes) {
   const score = look(strokes);
-  return strokes.length > 1 && bars(strokes).length ? (item) => (item === 'l' ? -9 : score(item)) : score;
+  const sight = strokes.length > 1 && bars(strokes).length ? (item) => (item === 'l' ? -9 : score(item)) : (item) => score(item);
+  sight.top = box(strokes).y0;
+  return sight;
 }
+// Only the height of the stick tells these apart, and the lines on the page show how high that is.
+const TALLER = { a: 'd', n: 'h' };
 /** Is it a fair try at this item, and if not, what does it look like? */
 function weigh(score, item, sure) {
-  const mine = score(item);
+  const tall = score.top > 22 && TALLER[item];
+  const mine = tall ? Math.max(score(item), score(tall)) : score(item);
   let best = -Infinity;
   let saw = null;
-  for (const o of rivals[item]) if (score(o) > best) [best, saw] = [score(o), o];
+  for (const o of rivals[item]) if (o !== tall && score(o) > best) [best, saw] = [score(o), o];
   const ok = mine >= sure && best - mine < 3;
   return { ok, mine, best, saw: !ok && best >= NAMED ? saw : null };
 }
@@ -218,8 +223,14 @@ function judgeWord(word, ink, sure) {
     if (!looks.has(key)) looks.set(key, see(strokes.slice(i, i + n)));
     return looks.get(key);
   };
+  const known = new Map(); // and each guess is worked out once, or a name like Jürgen takes seconds
   const fits = (l, i, n) => {
     if (!l.letter) return { ok: true, mine: l.any ? -1 : 0 }; // drawn, but nothing to compare it with
+    const key = `${l.letter} ${l.marks} ${i} ${n}`;
+    if (!known.has(key)) known.set(key, guess(l, i, n));
+    return known.get(key);
+  };
+  const guess = (l, i, n) => {
     // Strokes with clear space between them belong to two letters.
     const parts = strokes.slice(i, i + n).filter((s) => extent(s) > 8).map((s) => box([s])).sort((p, q) => p.x0 - q.x0);
     const tall = Math.max(...parts.map((b) => b.y1)) - Math.min(...parts.map((b) => b.y0));
@@ -230,9 +241,11 @@ function judgeWord(word, ink, sure) {
     }
     let best = weigh(at(i, n), l.letter, sure);
     // Accents may be there or not. The letter underneath is what counts, so look again with one or two strokes left out.
+    // Two of them are always small, like the dots on ü, which saves trying every pair of lines in a scribble.
     let groups = [strokes.slice(i, i + n)];
+    const small = Math.max(...groups[0].map(extent)) / 2;
     for (let k = 1; k <= l.marks && k < n && !best.ok; k++) {
-      groups = groups.flatMap((g) => g.map((_, drop) => g.filter((_, m) => m !== drop)));
+      groups = groups.flatMap((g) => g.flatMap((s, drop) => (l.marks > 1 && extent(s) > small ? [] : [g.filter((_, m) => m !== drop)])));
       for (const g of groups) {
         const bare = weigh(see(g), l.letter, sure);
         if (bare.mine > best.mine) best = bare;

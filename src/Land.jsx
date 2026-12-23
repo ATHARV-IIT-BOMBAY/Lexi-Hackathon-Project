@@ -140,7 +140,7 @@ export function Crawl({ strokes, shell, speed = 90, width = 9, size = 0.52, wait
 }
 
 /** Two clouds. Each page puts them where there are no words (see .cloud). */
-export const Drift = () =>
+export const Clouds = () =>
   [0, 1].map((i) => (
     <svg key={i} className="cloud" viewBox="-48 -34 90 48" aria-hidden="true">
       <Cloud x={0} y={0} />

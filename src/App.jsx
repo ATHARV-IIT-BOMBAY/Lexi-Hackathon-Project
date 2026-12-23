@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { planListen } from './plan.js';
-import { beginWalk, getState, useStore, walked } from './store.js';
+import { addChild, addExample, beginWalk, getState, useStore, walked } from './store.js';
 import { canSay } from './sound.js';
 import { wantsStill } from './useSize.js';
 import Check from './screens/Check.jsx';
@@ -38,10 +38,12 @@ export default function App() {
   const [grownup, setGrownup] = useState(false);
   const child = children.find((c) => c.id === activeId);
 
+  // `more` may be a function that changes something first. It runs in the same moment, so no other page flashes by.
   const go = (screen, more = {}) => {
     if (screen !== 'home' && !history.state?.lexi) history.pushState({ lexi: true }, '');
     gently(() => {
-      setAt({ screen, ...more });
+      setGrownup((open) => open && screen === 'grownups');
+      setAt({ screen, ...(typeof more === 'function' ? more() : more) });
       window.scrollTo(0, 0);
       unzoom();
     });
@@ -56,14 +58,18 @@ export default function App() {
     window.addEventListener('popstate', back);
     return () => window.removeEventListener('popstate', back);
   }, []);
-  const home = () => {
-    setGrownup(false);
-    go('home');
-  };
-  const walk = (again) => go('practice', { items: beginWalk(getState().activeId, again), walk: true });
+  const home = () => go('home');
+  // On a shared tablet the next one may be somebody else.
+  const nextOne = () => go(children.length > 1 ? 'who' : 'home');
+  const walk = (again) => go('practice', () => ({ items: beginWalk(getState().activeId, again), walk: true }));
+  const welcome = (child) =>
+    go('practice', () => {
+      addChild(child);
+      return { items: beginWalk(getState().activeId), walk: true };
+    });
 
   // A new child goes straight into the first letter.
-  if (!child || at.screen === 'add') return <Welcome onDone={() => walk(false)} onVisit={home} onCancel={child ? home : undefined} />;
+  if (!child || at.screen === 'add') return <Welcome onDone={welcome} onExample={() => go('home', () => void addExample())} onVisit={home} onCancel={child ? home : undefined} />;
   switch (at.screen) {
     case 'who':
       return <Who onDone={home} onAdd={() => go('add')} />;
@@ -80,7 +86,7 @@ export default function App() {
         />
       );
     case 'done':
-      return <Done child={child} today={at.today} checked={at.checked} onHome={home} onGarden={() => go('garden', { fresh: at.today.filter((t) => t.gift === 1).map((t) => t.item) })} />;
+      return <Done child={child} today={at.today} checked={at.checked} onHome={nextOne} onGarden={() => go('garden', { fresh: at.today.filter((t) => t.gift === 1).map((t) => t.item) })} />;
     case 'garden':
       return <Garden child={child} fresh={at.fresh} onBack={home} onDraw={() => go('draw')} onPractise={(l) => go('practice', { items: [l] })} />;
     case 'draw':

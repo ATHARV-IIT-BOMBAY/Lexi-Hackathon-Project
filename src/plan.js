@@ -21,8 +21,10 @@ export const wordsFor = (child) => [...new Set([child.name, ...child.words, ...W
 
 const written = (entry) => entry?.tries.filter((t) => t.step !== 'trace') ?? [];
 const FROM_MEMORY = ['memory', 'listen', 'check'];
+/** Right, and not only because the child said that it matches. */
+const sure = (t) => t.ok && t.issue !== 'compare';
 /** On how many different days was it written with nothing to copy? */
-export const daysRemembered = (entry) => new Set(entry?.tries.filter((t) => t.ok && FROM_MEMORY.includes(t.step)).map((t) => dayOf(t.at))).size;
+export const daysRemembered = (entry) => new Set(entry?.tries.filter((t) => sure(t) && FROM_MEMORY.includes(t.step)).map((t) => dayOf(t.at))).size;
 export function isTricky(entry) {
   const last = written(entry).slice(-4);
   return last.length >= 2 && last.filter((t) => !t.ok).length >= last.length / 2;
@@ -124,7 +126,7 @@ export function planHunt(child, random = Math.random) {
 const NOTES = {
   flipped: 'faces the other way',
   shape: 'hard to read',
-  compare: 'hard to read',
+  compare: 'hard for Lexi to read',
   part: 'a line or dot is missing',
   tiny: 'too small to read',
   start: 'starts at the bottom',
@@ -139,17 +141,17 @@ const NOTES = {
   missing: 'a letter is missing',
   extra: 'an extra letter',
 };
-const noteOf = (t) => (t.issue === 'compare' && t.ok ? null : t.issue === 'wrong' ? `looks like ${nameOf(t.saw)}` : t.issue === 'letter' ? `one letter looks like ${nameOf(t.saw)}` : NOTES[t.issue]);
+const noteOf = (t) => (t.issue === 'wrong' ? `looks like ${nameOf(t.saw)}` : t.issue === 'letter' ? `one letter looks like ${nameOf(t.saw)}` : NOTES[t.issue]);
 
 /** What a grown-up needs to know about one item, from the writing done without tracing. */
 export function summary(entry) {
   const tries = written(entry);
   const last = tries.slice(-5);
-  const right = (list) => ({ right: list.filter((t) => t.ok).length, of: list.length });
+  const right = (list) => ({ right: list.filter(sure).length, of: list.length });
   const counts = {};
   // What went wrong comes first. Untidy but right only matters when nothing did.
   const recent = tries.slice(-10);
-  const missed = recent.filter((t) => !t.ok && noteOf(t));
+  const missed = recent.filter((t) => !sure(t) && noteOf(t));
   (missed.length ? missed : recent).forEach((t) => {
     const note = noteOf(t);
     if (note) counts[note] = (counts[note] ?? 0) + 1;

@@ -1,5 +1,5 @@
 import Snail from '../Snail.jsx';
-import { Drift, Hills } from '../Land.jsx';
+import { Clouds, Hills } from '../Land.jsx';
 import { SHELLS, chooseChild, useStore } from '../store.js';
 import { say } from '../sound.js';
 import { useFreshFocus } from '../useSize.js';
@@ -11,7 +11,7 @@ export default function Who({ onDone, onAdd }) {
   return (
     <main className="who-page">
       <Hills />
-      <Drift />
+      <Clouds />
       <h1 ref={heading} tabIndex={-1}>
         Who is writing?
       </h1>

@@ -7,6 +7,10 @@ import './index.css';
 import './taps.js';
 import App from './App.jsx';
 import Safety from './Safety.jsx';
+import { addExample, getState } from './store.js';
+
+// A link that ends in #sam opens straight at the example child, for someone who only wants a look.
+if (location.hash === '#sam' && !getState().children.length) addExample();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

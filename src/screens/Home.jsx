@@ -1,4 +1,5 @@
-import { Bands, Drift, Hills, SnailAt, Strokes } from '../Land.jsx';
+import { useEffect } from 'react';
+import { Bands, Clouds, Hills, SnailAt, Strokes } from '../Land.jsx';
 import { ThingArt } from '../Thing.jsx';
 import Snail from '../Snail.jsx';
 import { Muted } from '../Icons.jsx';
@@ -6,7 +7,7 @@ import Hear from '../Hear.jsx';
 import { SETS, box, layout, nameOf, setOf } from '../letters.js';
 import { clueFor, daysRemembered, levelOf, planListen, standing, wordsFor } from '../plan.js';
 import { SHELLS, setSound, useStore, walkOf } from '../store.js';
-import { say } from '../sound.js';
+import { hush, say } from '../sound.js';
 import { useFreshFocus } from '../useSize.js';
 
 const TABS = { small: 'abc', capital: 'ABC', number: '123', shape: 'Shapes', word: 'Words' };
@@ -124,12 +125,18 @@ export default function Home({ child, tab, onTab, onWalk, onPick, onGrownups, on
             ? 'Your whole garden has grown.'
             : `${grown.length} of 26 letters have grown in your garden.`;
   const next = done ? null : walk.left[0];
+  useEffect(() => {
+    if (!child.example) say(line);
+    return hush;
+    // Only when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <main className="home">
       <header className="home-sky">
         <Hills />
-        <Drift />
+        <Clouds />
         <div className="hello">
           <h1 ref={heading} tabIndex={-1}>
             Hello, {child.name}

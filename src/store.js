@@ -158,22 +158,28 @@ export function setFocus(id, focus) {
   updateChild(id, { focus: focus.slice(-5), walk: walk?.left.length ? undefined : walk });
 }
 
-/** Enough points to draw it again, few enough to keep. */
+/** Enough points to draw it again, few enough for a whole class to fit on one tablet. */
+function thin(ink, most) {
+  let step = 6;
+  let out = ink.map((s) => resample(s, step));
+  // A line can't get thinner than its two ends, so hundreds of dots stay as they are.
+  while (out.flat().length > Math.max(most, ink.length * 2)) out = ink.map((s) => resample(s, (step *= 1.5)));
+  return out;
+}
 function slim(ink) {
   const x0 = Math.min(...ink.flat().map((p) => p[0]));
-  let step = 4;
-  let out = ink.map((s) => resample(s, step));
-  while (out.flat().length > 1500) out = ink.map((s) => resample(s, (step *= 2)));
-  return out.map((s) => s.map(([x, y]) => [+(x - x0).toFixed(1), +y.toFixed(1)]));
+  return thin(ink, 1500).map((s) => s.map(([x, y]) => [+(x - x0).toFixed(1), +y.toFixed(1)]));
 }
 
+/** The first tries show where a child began, the last ones where they are now. */
+const firstAndLatest = (tries) => (tries.length > 30 ? [...tries.slice(0, 5), ...tries.slice(-25)] : tries);
 const LEVEL = { trace: 1, copy: 2, memory: 3, listen: 3, check: 3 };
 export function record(childId, item, step, result, ink, at = Date.now()) {
   const child = childOf(childId);
   if (!child) return;
   const was = Object.hasOwn(child.items, item) ? child.items[item] : { level: 0, tries: [] };
-  const { ok, issue = null, saw } = result;
-  const now = { ...was, tries: [...was.tries, { at, step, ok, issue, ...(saw && { saw }) }].slice(-60) };
+  const { ok, issue, saw } = result;
+  const now = { ...was, tries: firstAndLatest([...was.tries, { at, step, ok, ...(issue && { issue }), ...(saw && { saw }) }]) };
   // When Lexi couldn't tell and the child said "they match", that is worth something, but not the garden.
   if (ok) now.level = Math.max(was.level, issue === 'compare' ? Math.min(2, LEVEL[step]) : LEVEL[step]);
   if (ink?.length) {
@@ -205,17 +211,18 @@ export function walked(id, item) {
 /** One letter of an alphabet check, saved as soon as it is written. `at` is when the check began, so its letters stay together. */
 export function saveCheck(id, at, letter, result, ink) {
   record(id, letter, 'check', result, ink);
-  const checks = childOf(id)?.checks;
+  const { checks, walk } = childOf(id) ?? {};
   if (!checks) return;
   const now = checks.find((k) => k.at === at) ?? { at, right: [], ink: {} };
   const next = { at, right: result.ok ? [...now.right, letter] : now.right, ink: { ...now.ink, [letter]: slim(ink) } };
-  updateChild(id, { checks: firstAndLast([...checks.filter((k) => k !== now), next]) });
+  // What it shows decides what to practise, so a walk that was planned before it is planned again.
+  updateChild(id, { checks: firstAndLast([...checks.filter((k) => k !== now), next]), walk: walk?.left.length ? undefined : walk });
 }
 
 /** `key` stays the same while a drawing is being made, so it is saved again and again in one place. */
 export function saveDrawing(id, key, lines, note) {
-  const thin = (ink) => resample(ink, ink.length > 400 ? 8 : 4).map((p) => p.map((v) => +v.toFixed(1)));
-  const drawing = { id: key, ...(note && { note }), lines: lines.map(({ colour, ink }) => ({ colour, ink: thin(ink) })) };
+  const ink = thin(lines.map((l) => l.ink), 800);
+  const drawing = { id: key, ...(note && { note }), lines: lines.map(({ colour }, i) => ({ colour, ink: ink[i].map((p) => p.map(Math.round)) })) };
   updateChild(id, { drawings: [...childOf(id).drawings.filter((d) => d.id !== key), drawing].slice(-MAX_DRAWINGS) });
 }
 

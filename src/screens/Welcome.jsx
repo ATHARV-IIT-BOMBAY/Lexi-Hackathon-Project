@@ -3,7 +3,7 @@ import { Bands, Crawl, Strokes } from '../Land.jsx';
 import Snail from '../Snail.jsx';
 import OpenCopy from './OpenCopy.jsx';
 import { canWrite, layout } from '../letters.js';
-import { MAX_WORD, SHELLS, addChild, addExample } from '../store.js';
+import { MAX_WORD, SHELLS } from '../store.js';
 import { useFreshFocus, useSize, wantsStill } from '../useSize.js';
 import { inSafariTab } from '../install.js';
 
@@ -15,7 +15,7 @@ const Hand = ({ left }) => (
   </svg>
 );
 
-export default function Welcome({ onDone, onCancel, onVisit }) {
+export default function Welcome({ onDone, onCancel, onVisit, onExample }) {
   const [ref, { w, h }] = useSize();
   const [topRef, top] = useSize({ w: 0, h: 150 });
   const [formRef, form] = useSize({ w: 0, h: 210 });
@@ -36,8 +36,7 @@ export default function Welcome({ onDone, onCancel, onVisit }) {
   const start = (e) => {
     e.preventDefault();
     if (!name.trim()) return;
-    addChild({ name, shell, lefty: lefty === true });
-    onDone();
+    onDone({ name, shell, lefty: lefty === true });
   };
 
   return (
@@ -94,14 +93,11 @@ export default function Welcome({ onDone, onCancel, onVisit }) {
             </button>
           ) : (
             <>
-              <span>No sign-up. Everything stays on this tablet.</span>
+              <span role="status">{name.trim() && !canWrite(name) ? 'Lexi can’t draw this name yet, so it won’t be one of the words.' : 'No sign-up. Everything stays on this tablet.'}</span>
               <button
                 type="button"
                 className="link"
-                onClick={() => {
-                  addExample();
-                  onVisit();
-                }}
+                onClick={onExample}
               >
                 Look around with an example child
               </button>

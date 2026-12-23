@@ -49,6 +49,12 @@ test('reversals are caught and named', () => {
   assert.equal(tipFor('b', { issue: 'wrong', saw: 'd' }), 'That looks like d. Watch how b goes.');
   for (const item of 'aceghksfrz23567SEBCKR') assert.equal(judge(item, move(ink(item), (x, y) => [-x, y])).issue, 'flipped', item);
 });
+test('a round part that is a little low does not turn an a into a d', () => {
+  const low = (item, top) => move(ink(item), (x, y) => [x, y < top ? y : 100 - (100 - y) * 0.8]); // everything but the top of the stick is lower
+  for (const care of ['gentle', 'usual']) assert.equal(judge('a', [[...low('a', 0)[0].slice(0, -2), [80, 40], [80, 100]]], { care }).ok, true, care);
+  assert.equal(judge('a', ink('d')).saw, 'd');
+  assert.equal(judge('n', ink('h')).saw, 'h');
+});
 test('a big letter for a small one is pointed out', () => {
   for (const item of 'abdefghnqrt') {
     const r = judge(item, ink(item.toUpperCase()));
@@ -132,6 +138,14 @@ test('words are read letter by letter', () => {
   }
   for (const [word, wrote] of [['cat', 'milk'], ['cat', 'act'], ['sun', 'nus'], ['hat', 'bat'], ['pig', 'qig'], ['cat', 'C'], ['fish', 'frog']]) assert.equal(judge(word, ink(wrote)).ok, false, `${wrote} for ${word}`);
   assert.equal(tipFor('dog', judge('dog', ink('bog'))), 'The first letter looks like b. Watch how dog goes.');
+});
+test('long and accented names are read before anyone notices', () => {
+  for (const [name, wrote] of [['Jürgen', 'Jüngre'], ['Christopher', 'Christohper']]) {
+    const scrappy = ink(wrote).flatMap((s) => [s.slice(0, Math.ceil(s.length / 2) + 1), s.slice(Math.ceil(s.length / 2))]).filter((s) => s.length);
+    const t = performance.now();
+    judge(name, scrappy);
+    assert.ok(performance.now() - t < 1500, `${name} took ${Math.round(performance.now() - t)} ms`);
+  }
 });
 test('every tip is a whole sentence', () => {
   for (const issue of ['tiny', 'flipped', 'part', 'shape', 'extra', 'compare', 'start', 'direction', 'round', 'stick', 'small', 'big', 'high', 'low', 'tail', null])

@@ -6,7 +6,7 @@ import { ago, fullDate, lastDays, shortDate } from '../dates.js';
 import { print } from '../print.js';
 
 const STANDING = { steady: 'Steady', known: 'Known', learning: 'Learning', tricky: 'Tricky', new: 'Not started' };
-const MEANS = { steady: 'written from memory on 3 days or more', known: 'written from memory once or twice', learning: 'traced or copied', tricky: 'half or more of the last tries went wrong', new: 'not practised yet' };
+const MEANS = { steady: 'written from memory on 3 days or more', known: 'written from memory on 1 or 2 days', learning: 'traced or copied', tricky: 'half or more of the last tries went wrong', new: 'not practised yet' };
 const and = (items) => {
   const list = items.map(nameOf);
   return list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? '');
@@ -74,7 +74,7 @@ function Checks({ child, onCheck }) {
         {shown.map((c) => (
           <figure key={c.at}>
             <figcaption>
-              <strong>{fullDate(c.at)}</strong>: {c.right.length} of 26 right
+              <strong>{fullDate(c.at)}</strong>: {c.right.length} right, {Object.keys(c.ink).length - c.right.length} not yet, {26 - Object.keys(c.ink).length} left out
             </figcaption>
             <ul>
               {SETS.small.map((l) => (
@@ -112,7 +112,7 @@ export default function Report({ child, onCheck }) {
   return (
     <>
       <p className="print-only">
-        {child.name}. Printed {fullDate()}. {first && `Practised since ${fullDate(new Date(`${first}T12:00`))}, on ${child.days.length} days.`} Writes with the {child.lefty ? 'left' : 'right'} hand. This is a practice record from a tablet, not an assessment.
+        {child.name}. Printed {fullDate()}. {first && `Practised since ${fullDate(new Date(`${first}T12:00`))}, on ${child.days.length} ${child.days.length === 1 ? 'day' : 'days'}.`} {child.lefty && 'Writes with the left hand. '}This is a practice record from a tablet, not an assessment.
       </p>
       <section className="lead">
         <h2>{!rows.length ? 'Nothing written yet' : now.length ? `Work on ${and(now.slice(0, 3))} next` : 'No letter stands out'}</h2>

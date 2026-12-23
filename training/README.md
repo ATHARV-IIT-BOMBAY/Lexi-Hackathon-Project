@@ -1,6 +1,6 @@
 # How the letter checker was made
 
-`src/recogniser.js` answers one question for every letter, number and shape: could this ink fairly be one? It runs on the tablet in under a millisecond and sends nothing anywhere.
+`src/recogniser.js` answers one question for every letter, number and shape: could this ink fairly be one? It runs in under a millisecond on a laptop and sends nothing anywhere.
 
 **What it learned from**
 

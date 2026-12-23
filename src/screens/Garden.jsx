@@ -5,7 +5,7 @@ import { Back, Pencil } from '../Icons.jsx';
 import Hear from '../Hear.jsx';
 import { NAMES, SETS, box, layout, saysOf } from '../letters.js';
 import { daysRemembered, levelOf } from '../plan.js';
-import { SHELLS, updateChild } from '../store.js';
+import { MAX_DRAWINGS, SHELLS, updateChild } from '../store.js';
 import { grow, hush, pop, say } from '../sound.js';
 import { useFreshFocus } from '../useSize.js';
 
@@ -121,7 +121,7 @@ export default function Garden({ child, fresh = [], onBack, onDraw, onPractise }
             `${child.name}’s garden`
           )}
         </h1>
-        <button className="second" onClick={onDraw}>
+        <button className="second" onClick={() => (child.drawings.length < MAX_DRAWINGS ? onDraw() : tap('full', 'Your garden is full of drawings. Take one away first.'))}>
           <Pencil />
           Draw
         </button>
