@@ -2,58 +2,88 @@
 
 Handwriting practice at a snail's pace, for children who find letters hard. Made for tablets, with a finger or a stylus.
 
-Lexi is a snail. Its trail shows how each letter is made. The child traces it, copies it, then writes it from memory. Lexi looks at how it was written and gives one small tip, such as "That looks like d. Watch how b goes."
+![The same d written for b, in the old Lexi and the new one](docs/before-after.jpg)
+
+Lexi is a snail. Its trail shows how each letter is made. The child traces it, copies it, then writes it from memory. Lexi looks at what was written and gives one small tip, such as "That looks like d. Watch how b goes."
+
+There is no account, no server, no scores, no ads. After the first visit it works without internet.
+
+**What changed this week:** [PATCH_NOTES.md](PATCH_NOTES.md)
+
+## See it in two minutes
+
+1. Open Lexi and choose **Look around with an example child**. Sam is made up. His b keeps coming out as d.
+2. Tap the **b** and write a d next to it. Tap **I wrote it**.
+3. Tap **Try again**, write a b, then write it once more from memory. Something grows.
+4. Go back, open **Grown-ups**, answer the sum, and compare Sam's first writing with his latest.
+
+Best on a tablet. A mouse works too.
 
 ## For children
 
-- **Today's walk:** five letters, with the tricky ones first.
-- **My garden:** every letter written from memory grows something. b is a bee, t is a tree. Children can add their own drawings.
-- **Letter hunt:** find one letter among the ones it gets mixed up with.
-- **Listen and write:** hear a letter or word, then write it with nothing to copy.
-- Capitals, numbers, shapes and words, including the child's own name.
-
-No scores, coins, timers or ads.
+- **Today's walk.** A few letters a day, chosen for this child, with the tricky ones near the start. It takes about five minutes. Stop at any time and carry on later the same day.
+- **Watch, trace, copy, remember.** Help fades as a letter gets surer. After two misses, Lexi does it together with the child.
+- **My garden.** Every small letter written from memory grows something: b is a bee, t is a tree. Tap it to see your first one and your latest one. There is room for drawings and notes too.
+- **Listen and write.** Hear a letter or a word and write it with nothing to copy.
+- **Letter hunt.** Find one letter among the ones it gets mixed up with.
+- Capitals, numbers, first shapes, words, and the child's own name.
 
 ## For parents, teachers and therapists
 
-- What goes wrong with each letter, in plain words, beside the child's first and latest writing. Tap to replay the strokes.
-- Choose the letters for the next walk, and add your own spelling words.
-- Print a writing page or the report.
-- Left-handed layout. Word lists in English, Spanish, French, German and Italian. Instructions are in English.
+- What goes wrong with each letter in plain words, beside the child's first and latest writing, with dates. Tap any writing to watch how it was made.
+- The alphabet from memory, then and now.
+- One page to print and share, or a writing page for paper.
+- Choose the next letters and add this week's spelling words.
+- Match the school's letter shapes, the size of the lines, the hand the child uses, and how careful Lexi should be.
+- Several children on one tablet. Save a copy, open it on another tablet, or erase a child.
+
+Word lists come in English, Spanish, French, German and Italian. Instructions are in English.
+
+## What Lexi is not
+
+Lexi is for practice between lessons. It can't diagnose dyslexia or dysgraphia, and it doesn't replace a teacher or an occupational therapist. **It has not been tried with children yet**, so the letter checker will sometimes be wrong. A grown-up can set it to be gentler.
 
 ## Privacy
 
-There is no account and no server. Names and writing stay in the browser on that device. "Save a copy" makes a backup file.
+Names, writing and settings stay in the browser on that device and are never sent anywhere. Lexi only uses voices that live on the device, because some browsers offer voices that send every spoken word to a server.
 
-Lexi is for practice. It can't diagnose dyslexia or dysgraphia. How strict the letter checker is has not yet been tuned with children.
+On an iPad, add Lexi to the Home Screen. In a Safari tab, the iPad can erase saved writing after a week without a visit.
 
 ## Run it
+
+Needs Node 20.19 or later.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the address it prints and choose **Look around with an example child** to see a few weeks of made-up practice.
-
 ```bash
-npm test        # letter checker and saved data
-npm run build
+npm test        # the letter checker, planning and saved data
+npm run lint
+npm run build   # a plain folder of files in dist/, for any web host
 ```
+
+It is built for iPadOS 15.4 or later and Chrome 100 or later.
 
 ## How it works
 
-React and Vite, with letters and pictures drawn as SVG. No AI service is used while it runs.
+React and Vite. Every letter and picture is drawn as SVG from a list of strokes.
 
-- `src/letters.js`: the strokes of every letter, in the order they are taught
-- `src/judge.js`: compares a child's strokes with the letter, its lookalikes and its mirror image
-- `src/store.js`: what Lexi remembers, and how it picks what to practise
+| File | What it does |
+| --- | --- |
+| `src/letters.js` | the strokes of every letter, in the order they are taught, with other schools' shapes |
+| `src/recogniser.js` | a small neural network that says which letters a piece of writing could be, in under a millisecond, on the device |
+| `src/judge.js` | turns that into one of three answers: yes, yes with a tip, or not yet and why |
+| `src/plan.js` | chooses today's walk, how much help to give, and what to tell a grown-up |
+| `src/store.js` | everything Lexi remembers, checked every time it is read |
+| `src/screens/` | one file for each screen |
 
-Fonts: Andika and Grandstander, both under the SIL Open Font License.
+How the letter checker was trained and tested, and what that doesn't show: [training/README.md](training/README.md).
 
----
+## Thanks
 
-<div align="center">
-  <b>Built with ❤️ by Team CI for the Youth Code x AI Hackathon (2026)</b><br>
-  <i>This project is open-source under the MIT License.</i>
-</div>
+- Handwriting data: [UJI Pen Characters (Version 2)](https://doi.org/10.24432/C5FG8S) by Prat, Castro, Llorens, Marzal and Vilar, CC BY 4.0. It was used for training and is not copied here.
+- Typefaces: [Andika](https://software.sil.org/andika/) by SIL, made for people learning to read, and [Grandstander](https://github.com/Etcetera-Type-Co/Grandstander) by Tyler Finck. Both under the SIL Open Font License.
+
+By Team CI. First built for Youth Code x AI in June 2026, and rebuilt for Checkpoint x Lineage in December 2026. [MIT licence](LICENSE).

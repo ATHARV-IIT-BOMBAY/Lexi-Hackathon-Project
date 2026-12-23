@@ -1,0 +1,58 @@
+# Patch notes
+
+**21 to 27 December 2026**, for the families, teachers and therapists who use Lexi.
+
+**In short:** Lexi used to tell children that a backwards b was perfect. Now it notices, shows how b goes, and lets them try again. Nearly everything else was rebuilt around that, for tablets.
+
+![The same d written for b, in the old Lexi and the new one](docs/before-after.jpg)
+
+## Fixed
+
+- **A d is no longer praised as a b.** Asked for b and given a d, the old Lexi said 96 out of 100, 15 coins, "Perfect execution! Your b is flawless." Now it says "That looks like d. Watch how b goes", and the snail writes a b over it.
+- **The same goes for every other mix-up.** We wrote every small letter, neatly, in place of every other one: 650 swaps. The old scoring gave coins for 122 of them. The new Lexi accepts none.
+- **You can get in.** The old login had no way to sign up. Only a demo and ten made-up users worked. Now you type a first name and start.
+- **You stay in.** Reloading the page used to put you back at the start. Now everything is where you left it, and a walk can be finished later the same day.
+- **You can see the letter.** The toolbar used to cover the bottom of it on a tablet.
+- **You can hit the buttons.** 17 of the 24 buttons on the old writing screen were smaller than a child's fingertip. Now none are.
+
+## New for children
+
+- **Today's walk.** Three letters on the first day, a few more later on, about five minutes. Lexi starts with something the child knows, then brings back what keeps going wrong.
+- **Watch, trace, copy, remember.** Four steps for a new letter, fewer as it gets surer. After two misses, Lexi puts dots under the pen and you do it together.
+- **A garden.** Write a letter from memory and something grows. Remember it on another day and it gets a flower, then a butterfly. Tap it to see your first one next to your latest one.
+- **Listen and write.** Hear a letter or a word, and write it with nothing to copy.
+- **Letter hunt.** Find every b among the d, p and q.
+- **Words, checked letter by letter.** Write "bog" for "dog" and Lexi says which letter to look at.
+- **Draw, or leave a note.** Both go in the garden.
+
+## New for grown-ups
+
+- **What goes wrong, in plain words.** "b looks like d, 4 of the last 6 tries", beside the child's first and latest writing. Tap any writing to watch how it was made.
+- **The alphabet from memory, then and now.** Do it again every few weeks and compare.
+- **Paper.** One page about the child to take to school or a therapist, and a writing page with today's letters.
+- **Letters like at school.** Pick the shape your school teaches for y, k, f, q, v, w, I, J, 1, 4, 7 and 9, and whether letters end with a flick.
+- **Settings that matter:** left hand, how careful Lexi is, the size of the lines, a plain background.
+- **Several children on one tablet**, and copies you can keep or move to another one.
+- **No internet needed** after the first visit.
+
+## Changed
+
+- **Made for tablets.** Finger or stylus, on its side or upright. A resting palm no longer writes.
+- **One small tip instead of a score.** And only one at a time.
+- **A new look.** Tall letters reach the sky, small ones sit in the grass, and tails go underground, so the picture itself shows where a letter belongs.
+- **Voices.** Lexi now speaks only with voices that live on the tablet. Some browsers offer voices that send every word to a server, children's names included.
+
+## Taken out, and why
+
+- **Scores, coins, the shop and streaks.** They paid children for wrong letters, and a low number is a poor thing to show a child who already finds this hard.
+- **"AI-powered", "13 clinical metrics" and the dyslexia font.** They weren't true. The score was a fixed formula behind a pause made to look like thinking, and the font could not be switched on.
+- **Made-up progress.** The demo's charts were random numbers that always went up. The example child, Sam, is labelled as made up on every page.
+- **Logins and passwords.** Nothing leaves the tablet, so nobody needs one.
+
+## Not finished
+
+- **No child has tried it yet.** That is the next step, together with a teacher or a therapist. Until then, treat its tips as tips.
+- **It will sometimes be wrong.** The letter checker learned from the writing of 60 people. We taught it with 40 of them and tested it on the other 20: it accepted 94% of their small letters and 0.4% of wrong ones. They weren't children, so expect it to be less sure with yours. If it is too strict, choose Gentle under Settings.
+- **Not tested on a real iPad.** We used Safari's engine on a Mac, and Chrome with touch and pen.
+- **Instructions are only in English.** The word lists come in five languages.
+- **No joined writing.**
