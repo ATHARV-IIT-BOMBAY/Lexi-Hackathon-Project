@@ -10,6 +10,10 @@ There is no account, no server, no scores, no ads. After the first visit it work
 
 **Try it:** [lexi-handwriting.vercel.app](https://lexi-handwriting.vercel.app/#sam)
 
+**Watch the film,** 2 minutes 34: where Lexi was, and what it is now. The film [in words](VIDEO_SCRIPT.md).
+
+[![The launch film on YouTube](docs/film.jpg)](https://youtu.be/m1MZBNs2u9Q)
+
 **What changed this week:** [PATCH_NOTES.md](PATCH_NOTES.md)
 
 ## See it in two minutes

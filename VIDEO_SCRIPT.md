@@ -1,5 +1,7 @@
 # The launch film, 2 minutes 34 seconds
 
+[Watch it on YouTube](https://youtu.be/m1MZBNs2u9Q)
+
 What you see and hear, for people who can't watch it. "Before" is the app at its last commit before the hackathon (e79cea5, 12 October 2026). "Now" is Lexi today. Both are the real apps, filmed frame by frame, and both get exactly the same strokes. The pictures, animation, music and sound effects are code, written with Claude Code. The voice is an AI voice, Celeste by ElevenLabs. In the film it also says Lexi's lines; in the app, Lexi has a voice of its own.
 
 | Time | On screen | Narrator |
