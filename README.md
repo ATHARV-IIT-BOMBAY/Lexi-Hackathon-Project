@@ -87,7 +87,7 @@ How the letter checker was trained and tested, and what that doesn't show: [trai
 ## Thanks
 
 - Handwriting data: [UJI Pen Characters (Version 2)](https://doi.org/10.24432/C5FG8S) by Prat, Castro, Llorens, Marzal and Vilar, CC BY 4.0. It was used for training and is not copied here.
-- Voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), an open speech model under the Apache 2.0 licence. It was used to make the recordings and does not run in the app.
+- Voice: [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base), an open speech model under the Apache 2.0 licence. The voice was made from a written description, so it copies no real person. The model was used to make the recordings and does not run in the app.
 - Typefaces: [Andika](https://software.sil.org/andika/) by SIL, made for people learning to read, and [Grandstander](https://github.com/Etcetera-Type-Co/Grandstander) by Tyler Finck. Both under the SIL Open Font License.
 
 By Team CI. First built for Youth Code x AI in June 2026, and rebuilt for Checkpoint x Lineage in December 2026. [MIT licence](LICENSE).

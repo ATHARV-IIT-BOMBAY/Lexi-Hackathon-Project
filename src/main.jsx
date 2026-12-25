@@ -42,6 +42,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
       const cache = await caches.open('lexi-2');
       await cache.addAll([...new Set(loaded)]);
       await cache.put(import.meta.env.BASE_URL, page);
+      // What only an older version needed can go. The voice alone is many megabytes.
+      const keep = [...loaded, new URL(import.meta.env.BASE_URL, location).href];
+      for (const old of await cache.keys()) if (!keep.includes(old.url)) await cache.delete(old);
     } catch {
       // Private browsing or no storage: Lexi still works online.
     }
