@@ -47,7 +47,7 @@ Word lists come in English, Spanish, French, German and Italian. Instructions ar
 
 ## What Lexi is not
 
-Lexi is for practice between lessons. It can't diagnose dyslexia or dysgraphia, and it doesn't replace a teacher or an occupational therapist. **It has not been tried with children yet**, so the letter checker will sometimes be wrong. A grown-up can set it to be gentler.
+Lexi is for practice between lessons. It can't diagnose dyslexia or dysgraphia, and it doesn't replace a teacher or an occupational therapist. **It has not been tried with children yet.** So nobody knows whether it improves handwriting, and the letter checker will sometimes be wrong. A grown-up can set it to be gentler.
 
 ## Privacy
 
@@ -78,7 +78,7 @@ React and Vite. Every letter and picture is drawn as SVG from a list of strokes.
 
 | File | What it does |
 | --- | --- |
-| `src/letters.js` | the strokes of every letter, in the order they are taught, with other schools' shapes |
+| `src/letters.js` | the strokes of every letter, in the order they come up, with other schools' shapes |
 | `src/recogniser.js` | a small neural network that says which letters a piece of writing could be, in under a millisecond on a laptop, without sending anything |
 | `src/judge.js` | turns that into one of three answers: yes, yes with a tip, or not yet and why |
 | `src/sound.js` | plays the recorded voice in `src/voice.bin`, made by `training/voice/` |

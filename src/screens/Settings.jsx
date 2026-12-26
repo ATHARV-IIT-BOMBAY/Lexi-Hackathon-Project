@@ -187,7 +187,7 @@ export function Settings({ child }) {
       </section>
       <section className="settings">
         <h2>Letters like at school</h2>
-        <p>Schools teach some letters differently. Tap the ones that match. The snail will teach those, and Lexi accepts the others too. A line up from the ground before a letter is also fine.</p>
+        <p>Schools teach some letters differently. Tap the ones that match. The snail will show those, and Lexi accepts the others too. A line up from the ground before a letter is also fine.</p>
         <div className="styles">
           {Object.keys(STYLES)
             .sort((a, b) => SETS.small.includes(b) - SETS.small.includes(a))
@@ -204,7 +204,7 @@ export function Settings({ child }) {
             ))}
           </div>
         </div>
-        <p>Lexi teaches unjoined letters. It doesn’t teach joined writing.</p>
+        <p>Lexi has unjoined letters only, no joined writing.</p>
       </section>
     </>
   );
@@ -312,10 +312,11 @@ export function About() {
   return (
     <div className="about">
       <section>
-        <h2>How Lexi teaches</h2>
+        <h2>How practice works</h2>
+        <p>Lexi is for practice. Nobody has tested whether it improves a child’s handwriting.</p>
         <p>
           Watch a letter with numbered starts, trace it, copy it, then cover it and write it from memory. In a{' '}
-          <a href="https://www.washington.edu/news/1998/01/30/in-spite-of-computers-handwriting-instruction-is-important-because-of-carry-over-to-composition/">study of 144 struggling first-graders</a>, numbered arrows plus writing from memory worked best. Letters that begin with the same movement are taught together. b comes well after d, and waits while d keeps going wrong.
+          <a href="https://www.washington.edu/news/1998/01/30/in-spite-of-computers-handwriting-instruction-is-important-because-of-carry-over-to-composition/">study of 144 struggling first-graders</a>, numbered arrows plus writing from memory worked best, but those children had trained tutors, not Lexi. Letters that begin with the same movement come together. b comes well after d, and waits while d keeps going wrong.
         </p>
         <p>A letter counts as steady after it is written from memory on three different days. There are no scores, coins, streaks or timers, on purpose.</p>
       </section>

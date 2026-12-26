@@ -40,7 +40,7 @@ add('Now you write it.', 'Now you draw it.', 'Write the word for this.', 'Write 
 add('Hello.', 'Thank you.', 'You wrote this.', 'Good walk.', 'Now Lexi knows which letters to practise with you.', 'Which one do you like best? Tap it.', 'Rest your hand.', 'Good choice. Now write that one on paper.');
 add('Something new is growing in your garden.');
 for (const n of ['Two', 'Three', 'Four', 'Five', 'Six']) add(`${n} new things are growing in your garden.`);
-add('Everything has grown. Tap to say hello.', 'Tap a letter to learn it. When you can write it on your own, something grows.', 'Tap what has grown, or tap a letter to grow the next one.', 'Look, new things are growing.', 'Look, something new is growing.');
+add('Everything has grown. Tap to say hello.', 'Tap a letter to write it. When you can write it on your own, something grows.', 'Tap what has grown, or tap a letter to grow the next one.', 'Look, new things are growing.', 'Look, something new is growing.');
 add('Your garden is full of drawings. Take one away first.');
 add('The snail is asleep. Play in the garden, or walk again.', 'Your walk is waiting for you.', 'Tap the snail to go for a walk.', 'Your whole garden has grown.', 'Copy three letters first. Then you can listen and write.');
 for (let n = 1; n < 26; n++) add(`${n} of 26 letters have grown in your garden.`);

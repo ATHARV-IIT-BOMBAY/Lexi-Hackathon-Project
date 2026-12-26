@@ -53,6 +53,7 @@
 ## Not finished
 
 - **No child has tried it yet.** That is the next step, together with a teacher or a therapist. Until then, treat its tips as tips.
+- **Nobody has tested whether it improves handwriting.** Lexi is practice, not teaching. A parent who is also a clinician asked us about that on Reddit. The page for grown-ups said "How Lexi teaches", so we changed it.
 - **It will sometimes be wrong.** The letter checker learned from the writing of 60 people. We taught it with 40 of them and tested it on the other 20: it accepted 94% of their small letters and 0.4% of wrong ones. Nothing says they were children, so expect it to be less sure with yours. If it is too strict, choose Gentle under Settings.
 - **Not tested on a real iPad.** We used Safari's engine on a Mac, and Chrome with touch and pen. Nor with a real screen reader.
 - **Instructions are only in English.** The word lists come in five languages.

@@ -34,7 +34,7 @@ export default function Garden({ child, fresh = [], onBack, onDraw, onPractise }
   const drawing = child.drawings.find((d) => d.id === picked?.id);
   const own = child.items[child.name]?.good?.ink; // the child's name in their own writing
   const line =
-    grown === 26 ? 'Everything has grown. Tap to say hello.' : grown === 0 ? 'Tap a letter to learn it. When you can write it on your own, something grows.' : 'Tap what has grown, or tap a letter to grow the next one.';
+    grown === 26 ? 'Everything has grown. Tap to say hello.' : grown === 0 ? 'Tap a letter to write it. When you can write it on your own, something grows.' : 'Tap what has grown, or tap a letter to grow the next one.';
   const first = fresh.length ? `Look, ${fresh.length > 1 ? 'new things are' : 'something new is'} growing.` : line;
   useEffect(() => {
     if (fresh.length) grow();

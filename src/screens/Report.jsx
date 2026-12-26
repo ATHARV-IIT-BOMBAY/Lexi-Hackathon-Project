@@ -5,7 +5,7 @@ import { SHELLS, walkOf } from '../store.js';
 import { ago, fullDate, lastDays, shortDate } from '../dates.js';
 import { print } from '../print.js';
 
-const STANDING = { steady: 'Steady', known: 'Known', learning: 'Learning', tricky: 'Tricky', new: 'Not started' };
+const STANDING = { steady: 'Steady', known: 'Known', learning: 'Practising', tricky: 'Tricky', new: 'Not started' };
 const MEANS = { steady: 'written from memory on 3 days or more', known: 'written from memory on 1 or 2 days', learning: 'traced or copied', tricky: 'half or more of the last tries went wrong', new: 'not practised yet' };
 const and = (items) => {
   const list = items.map(nameOf);

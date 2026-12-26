@@ -5,7 +5,7 @@
 **What it learned from**
 
 - 7,440 letters and numbers written with a pen by 60 people: UJI Pen Characters (Version 2) by Prat, Castro, Llorens, Marzal and Vilar, 2008, [CC BY 4.0](https://doi.org/10.24432/C5FG8S). The scripts read it from the UCI repository. It is not copied here.
-- The shapes Lexi teaches, and other shapes schools teach (`forms.mjs`).
+- The shapes Lexi shows, and other shapes schools teach (`forms.mjs`).
 - Both of those rewritten with a shaky, leaning, squeezed or hurried hand, so it learns that these are still right.
 - Things that are not right: letters facing the other way, letters with a part missing, half letters, two letters run together, scribbles.
 
@@ -19,7 +19,7 @@ Taught by 40 of the people and tested on the 20 it had never seen, on 2,480 lett
 | capitals | 91.6% | 0.22% |
 | numbers | 96.3% | 0.19% |
 
-Most of the right ones it refused are joined-writing shapes, which Lexi doesn't teach. The version in the app then learned from all 60.
+Most of the right ones it refused are joined-writing shapes, which Lexi doesn't have. The version in the app then learned from all 60.
 
 **What this doesn't show.** These writers were not described as children. Children's writing will be different, so the numbers will be too. That test still has to be done, with children and a teacher or therapist.
 
