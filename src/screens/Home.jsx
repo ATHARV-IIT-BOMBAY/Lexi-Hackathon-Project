@@ -103,7 +103,7 @@ const Pebble = ({ letter, x, y, fill }) => (
   </g>
 );
 
-export default function Home({ child, tab, onTab, onWalk, onPick, onGrownups, onWho, onListen, onHunt, onGarden }) {
+export default function Home({ child, tab, onTab, onWalk, onPick, onGrownups, onWho, onListen, onHunt, onGarden, onCompare }) {
   const { children, sound, unsaved } = useStore();
   const heading = useFreshFocus('home');
   const walk = walkOf(child);
@@ -148,6 +148,11 @@ export default function Home({ child, tab, onTab, onWalk, onPick, onGrownups, on
           {unsaved && <p className="note">Lexi can’t save on this tablet right now. A grown-up can save a copy.</p>}
         </div>
         <nav className="who" aria-label="People">
+          {child.example && (
+            <button className="quiet compare" onClick={onCompare}>
+              Compare old and new
+            </button>
+          )}
           <button className="quiet" onClick={onWho}>
             <svg className="mini" viewBox="-34 -56 68 60" aria-hidden="true">
               <Snail shell={shell} />

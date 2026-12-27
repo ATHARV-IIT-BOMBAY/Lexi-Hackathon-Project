@@ -351,6 +351,36 @@ td small, th small { display: block; font-size: 1rem; font-weight: 400; }
 .gate [role='alert'] { min-height: 1.5em; }
 
 .worksheet { display: none; }
+/* Old and new, side by side. For visitors, opened from the example child's page */
+.compare { background: var(--sun); font-weight: 700; }
+.two { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; margin-top: 1rem; }
+.pad { position: relative; height: clamp(260px, 50vh, 460px); border-radius: 28px; overflow: hidden; }
+.pad p { position: absolute; inset: auto 1rem 0.8rem; max-width: none; text-align: center; font-weight: 700; pointer-events: none; }
+.two .row { justify-content: flex-start; gap: 0.6rem; margin-top: 0.8rem; }
+.two .pick { flex-basis: 100%; align-items: center; }
+.two .pick legend { float: left; margin-right: 0.5rem; }
+.two .pick .second { border-radius: 14px; }
+.answers { display: grid; gap: 1rem; scroll-margin-bottom: 1rem; }
+.answers section { min-height: 178px; margin: 0; padding: 1rem 1.3rem 1.1rem; border-radius: 28px; background: #fff; }
+/* October's own colours */
+.answers .october { background: linear-gradient(115deg, #7df3ff, #b5f0cd 55%, #d3c4f6); }
+.score { width: fit-content; margin-bottom: 0.3rem; padding: 0.15rem 1.1rem; border-radius: 30px; background: #15803d; color: #fff; font: 700 1.4rem/1.6 var(--display); }
+.says { display: flex; align-items: center; gap: 0.8rem; font-size: 1.35rem; }
+.says svg { flex: none; width: 76px; height: 66px; }
+.says .quiet svg { width: 1.25em; height: 1.25em; }
+.says p { flex: 1; }
+.old-and-new section > p + p { margin-top: 0.8rem; }
+.old-and-new thead td { border: 0; }
+.old-and-new table { max-width: 46rem; margin: 1rem 0; }
+.old-and-new tbody th { font-size: 1.1rem; padding-right: 1.5rem; }
+@media (max-width: 56.19em) {
+  .two { grid-template-columns: minmax(0, 1fr); }
+  .two .pick legend { width: 100%; }
+}
+@media (min-width: 38.8em) and (max-width: 56.19em) {
+  .answers { grid-template-columns: 1fr 1fr; }
+}
+
 @media print {
   @page { margin: 11mm; }
   :root, .paper { background: #fff; font-size: 11pt; }

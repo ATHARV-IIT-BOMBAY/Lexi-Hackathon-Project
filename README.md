@@ -18,6 +18,8 @@ There is no account, no server, no scores, no ads. After the first visit it work
 
 ## See it in two minutes
 
+**First, what changed:** open [old and new](https://lexi-handwriting.vercel.app/#old-and-new) and write one letter. The Lexi of 12 October and today's Lexi both answer, side by side.
+
 1. Open [Lexi](https://lexi-handwriting.vercel.app) and choose **Look around with an example child**, or add `#sam` to the address to land there. Sam is made up. His b keeps coming out as d.
 2. Tap the **b** and write a d next to it. Tap **I wrote it**.
 3. Tap **Try again**, write a b, then write it once more from memory. Something grows.
@@ -85,8 +87,9 @@ React and Vite. Every letter and picture is drawn as SVG from a list of strokes.
 | `src/plan.js` | chooses today's walk, how much help to give, and what to tell a grown-up |
 | `src/store.js` | everything Lexi remembers, checked every time it is read |
 | `src/screens/` | one file for each screen |
+| `src/october/` | the scoring of 12 October, unchanged, for the page that compares old and new |
 
-How the letter checker was trained and tested, and what that doesn't show: [training/README.md](training/README.md). `node training/old-and-new.mjs` counts how many wrong letters the old Lexi paid coins for and how many the new one accepts.
+How the letter checker was trained and tested, and what that doesn't show: [training/README.md](training/README.md). `node training/old-and-new.mjs` counts how many wrong letters the old Lexi paid coins for and how many the new one accepts. With `people` at the end, it asks the old one about 1,040 real letters.
 
 ## Thanks
 

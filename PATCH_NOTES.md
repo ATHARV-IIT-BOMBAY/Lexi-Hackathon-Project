@@ -4,12 +4,15 @@
 
 **In short:** Lexi used to tell children that a backwards b was perfect. Now it notices, shows how b goes, and lets them try again. Nearly everything else was rebuilt around that, for tablets.
 
+**See it yourself:** [write one letter](https://lexi-handwriting.vercel.app/#old-and-new), and the Lexi of 12 October and today's Lexi both answer, side by side. The October answer comes from its own scoring code, unchanged.
+
 ![The same d written for b, in the old Lexi and the new one](docs/before-after.jpg)
 
 ## Fixed
 
 - **A d is no longer praised as a b.** We wrote a d right over the b it asked for. The old Lexi gave it 96 out of 100 and 15 coins: "Perfect execution! Your b is flawless." Given the very same d, it now says "That looks like d. Watch how b goes", and the snail writes a b over it.
 - **The same goes for every other mix-up.** We wrote every small letter, neatly, in place of every other one: 650 swaps, in each version's own style of letters. The old scoring gave coins for 122 of them. The new Lexi accepts none. (`node training/old-and-new.mjs` counts it again.)
+- **Right letters are no longer turned down.** We gave the old scoring 1,040 real letters by 20 people. It paid coins for 31% of the right ones. The new letter checker accepted 94%, before it had seen those people's writing. (`node training/old-and-new.mjs people`)
 - **You can get in.** The old login had no way to sign up. Only a demo and ten made-up users worked. Now you type a first name and start.
 - **You stay in.** Reloading the page used to put you back at the start. Now your letters are kept, and a walk can be finished later the same day.
 - **You can see the letter.** The toolbar used to cover the bottom of it on a tablet.
